@@ -37,6 +37,7 @@ class MasterCV(Base):
     education: Mapped[list] = mapped_column(JSON, default=list)
     achievements: Mapped[list] = mapped_column(JSON, default=list)
     languages: Mapped[list] = mapped_column(JSON, default=list)
+    raw_text: Mapped[str | None] = mapped_column(Text)  # PyMuPDF extract, kept for re-structuring
     source_pdf_path: Mapped[str | None] = mapped_column(String(512))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now

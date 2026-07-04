@@ -20,6 +20,15 @@ engine = create_engine(settings.database_url, connect_args=_connect_args())
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+def get_db():
+    """FastAPI dependency: yield a session, always close it."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 def init_db() -> None:
     """Create the SQLite file's parent dir and all tables. Idempotent."""
     if settings.database_url.startswith("sqlite:///"):
