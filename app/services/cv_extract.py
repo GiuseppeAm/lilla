@@ -18,16 +18,28 @@ Absolute rule: use ONLY information explicitly present in the provided CV text.
 - If a field is not stated in the text, leave it null or empty. Do not guess.
 - Copy facts faithfully. You may normalise formatting (e.g. date style) but not
   the substance.
-- Skills: list only skills the CV actually names. Do not add "implied" skills.
 
-Return the structured profile. Preserve the person's own wording in highlights
-and summary where practical."""
+Completeness (extract everything, drop nothing):
+- Capture EVERY work experience the CV lists, in the same order (usually most
+  recent first). Do not merge two roles into one, and do not skip the first or
+  last entry. Each role's bullet points become its highlights, one per entry.
+- Capture ALL skills wherever they appear, whether in a dedicated skills section
+  or mentioned within experience descriptions. List each as a separate entry;
+  do not lump several skills into one string.
+- Preserve the person's own wording in highlights and summary where practical.
+
+Return the structured profile."""
 
 
 def extract_text(pdf_path: str) -> str:
-    """Extract plain text from every page of the PDF."""
+    """Extract plain text from every page of the PDF.
+
+    sort=True orders text blocks by position (top-to-bottom, left-to-right) so
+    reading order matches the visual layout. Without it, some CV layouts emit
+    sections out of order (e.g. the most recent role detached from its bullets).
+    """
     with fitz.open(pdf_path) as doc:
-        return "\n".join(page.get_text() for page in doc)
+        return "\n".join(page.get_text("text", sort=True) for page in doc)
 
 
 def structure_cv(raw_text: str) -> MasterCVData:
@@ -41,7 +53,7 @@ def structure_cv(raw_text: str) -> MasterCVData:
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
     response = client.messages.parse(
         model=settings.extraction_model,
-        max_tokens=8000,
+        max_tokens=16000,
         system=INTEGRITY_SYSTEM,
         messages=[{"role": "user", "content": f"CV text:\n\n{raw_text}"}],
         output_format=MasterCVData,
