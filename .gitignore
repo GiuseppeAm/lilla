@@ -1,0 +1,24 @@
+# Secrets
+.env
+
+# Data (personal — stays local)
+data/
+*.db
+*.db-journal
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Node / frontend
+node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
