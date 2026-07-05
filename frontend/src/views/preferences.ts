@@ -37,7 +37,7 @@ function renderLoading(): void {
   const lines = [60, 80, 50].map((w) =>
     h("div", { class: "skeleton sk-line", style: `width:${w}%` }),
   );
-  host.append(h("div", { class: "panel" }, ...lines));
+  host.append(h("div", { class: "content" }, h("div", { class: "panel" }, ...lines)));
 }
 
 async function save(btn: HTMLButtonElement): Promise<void> {
@@ -62,14 +62,10 @@ function render(): void {
   if (!prefs) return;
   const p = prefs;
   clear(host);
+  const content = h("div", { class: "content" });
 
-  host.append(
-    h(
-      "header",
-      { class: "section", style: "margin-bottom:1.5rem" },
-      h("h2", {}, t("prefs.title")),
-      h("div", { class: "sub" }, t("prefs.sub")),
-    ),
+  content.append(
+    h("div", { class: "identity", style: "margin-bottom:1.5rem" }, h("div", {}, h("h1", {}, t("prefs.title")), h("div", { class: "role" }, t("prefs.sub")))),
   );
 
   const seniority = [
@@ -90,6 +86,7 @@ function render(): void {
   const panel = h(
     "div",
     { class: "panel" },
+    h("div", { class: "eyebrow" }, t("prefs.criteria")),
     field(t("prefs.locations"), tagInput(p.locations)),
     field(t("prefs.roles"), tagInput(p.roles)),
     h(
@@ -104,9 +101,10 @@ function render(): void {
     field(t("prefs.dealbreakers"), tagInput(p.deal_breakers)),
     field(t("prefs.nicetohaves"), tagInput(p.nice_to_haves)),
   );
-  host.append(h("section", { class: "section" }, panel));
+  content.append(h("section", { class: "section" }, panel));
 
   const saveBtn = h("button", { class: "btn btn-primary", type: "button" }, t("btn.save"));
   saveBtn.addEventListener("click", () => void save(saveBtn as HTMLButtonElement));
-  host.append(h("div", { class: "actions" }, saveBtn));
+  content.append(h("div", { class: "actions" }, saveBtn));
+  host.append(content);
 }

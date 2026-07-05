@@ -15,12 +15,12 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="LillAI", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="LillA", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "app": "LillAI", "env": settings.app_env}
+    return {"status": "ok", "app": "LillA", "env": settings.app_env}
 
 
 app.include_router(profile.router, prefix="/api", tags=["profile"])

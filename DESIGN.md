@@ -1,45 +1,47 @@
-# DESIGN.md — LillAI
+# DESIGN.md — LillA
 
 Design system for the frontend. Register: **product** (tool UI; design serves the task).
 Source of truth for tokens is [frontend/src/styles.css](frontend/src/styles.css).
 
 ## Direction
 
-LillAI is a calm, personal career copilot used in unhurried evening review sessions. It handles
-a CV and personal data, so it should read as **trustworthy and document-like**, not a flashy
-SaaS dashboard. Earned familiarity over novelty: the tool disappears into the task.
+LillA (formerly LillAI) is a calm, personal career copilot used in unhurried review sessions.
+It handles a CV and personal data, so it should read as **professional and trustworthy**, not a
+flashy SaaS dashboard nor a bare form. Earned familiarity over novelty: the tool disappears into
+the task, but with real presence and hierarchy.
 
-- **Theme:** light, committed (not a default). Warm-neutral, paper-adjacent.
-- **Avoided category reflexes:** recruiting-blue (LinkedIn/Indeed) and the cream+terracotta
-  editorial house style. Both are the first things a job tool reaches for; both are out.
+- **Theme:** light default, committed; full **dark** theme too (toggle in the topbar, persisted).
+- **Name/colour tie-in:** "Lilla" is Italian for lilac. The palette is a soft **lilac/mauve**
+  derived from the user's chosen tone **#D9D2E0**, kept **pastel** (tenue) per user preference.
+- **Avoided reflexes:** recruiting-blue, cream+serif editorial, and saturated purple-blue
+  gradients. The lilac is muted, not candy.
 
-## Tokens
+## Tokens (OKLCH, hue ≈ 302)
 
-- **Color strategy:** Restrained (product floor). Tinted neutrals + one accent.
-  - Accent: **pine/evergreen** `oklch(0.52 0.082 155)` — signals opportunity/match, calm.
-    Used only for primary actions, current selection, focus rings, tags.
-  - Neutrals tinted toward the accent hue (`--hue: 152`) at very low chroma. No pure #000/#fff.
-  - Semantic: danger = clay-red `oklch(0.55 0.14 27)`, warn = amber `oklch(0.66 0.11 72)`.
-- **Typography:** system stack (`-apple-system, Segoe UI, system-ui`). One family. Fixed rem
-  scale, ~1.2 ratio (`--t-xs`…`--t-xl`). Hierarchy via scale + weight (550–650).
-- **Radius:** 6 / 10 / 14px. **Shadows:** minimal, tinted.
-- **Motion:** 150–250ms, ease-out (`cubic-bezier(0.22,1,0.36,1)`). State only, no decoration.
-  Honors `prefers-reduced-motion`.
+- **Neutrals** tinted toward the lilac hue; #D9D2E0 lives in `--border-strong` / secondary
+  surfaces. No pure #000/#fff.
+- **Accent:** muted violet-lilac `oklch(0.575 0.1 300)` (light) / `oklch(0.72 0.1 300)` (dark).
+  Actions, current selection, focus rings, tags, eyebrows only.
+- **Sidebar:** soft **dusty mauve** `oklch(0.41 0.038 305)` (light) / deep `oklch(0.24 …)` (dark),
+  light text — the two-tone that gives the app-shell presence.
+- **Semantic:** danger clay-red, warn amber — separate from the accent.
+- **Type:** system stack, one family, fixed rem scale (`--t-xs`…`--t-xl`), strong weight
+  contrast (550–750), tabular-nums for dates. (A bundled grotesk can be added later.)
+- **Radius** 8/12/14px. **Shadow** minimal, tinted. **Motion** 150–250ms ease-out;
+  honors `prefers-reduced-motion`.
 
-## Components
+## Layout / components
 
-Full state vocabulary on interactive elements: default / hover / focus / active / disabled /
-loading. Buttons: primary (accent), secondary (outline), ghost, danger-ghost. Inputs, textarea,
-select, and a chip **tag input** share one focus-ring vocabulary. Loading uses **skeletons**
-(shimmer), not center spinners. Empty states **teach** (upload CV to begin), not "nothing here".
-Toasts bottom-center for save/error feedback.
-
-## Conventions
-
-- i18n: `it`/`en` via [frontend/src/i18n.ts](frontend/src/i18n.ts); default `it` (target market).
-  Language toggle rebuilds from persisted in-memory model, so unsaved edits survive a toggle.
-- No framework: tiny hand-rolled DOM helpers ([frontend/src/dom.ts](frontend/src/dom.ts)) and a
-  per-view module with persistent state. Escalate only if a view demands it.
+- **App shell:** fixed 244px sidebar (brand, nav sections "Il mio profilo" + "Ricerca" with
+  Opportunità/Costi shown as `presto`, language toggle, user chip with CV-owner initials) + main
+  column with a sticky topbar (page name + theme toggle) and a `.content` (max-width 900) body.
+- **Profilo:** identity hero (monogram avatar + name + current role·company) → panels with
+  uppercase **eyebrow** headers and count badges (Contatti, Sommario, Competenze, Esperienza,
+  Formazione, Lingue). Experience/education/languages are repeatable items with hairline dividers.
+- Full interactive state vocabulary; skeletons for loading; toasts for save/error; empty state
+  that teaches (upload CV to begin).
+- **i18n:** `it`/`en`, default `it`; language toggle rebuilds from persisted in-memory model so
+  unsaved edits survive. No framework — hand-rolled DOM helpers + per-view module state.
 
 ## Bans honored
 

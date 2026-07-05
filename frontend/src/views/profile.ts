@@ -9,6 +9,30 @@ let sourcePath: string | null = null;
 let loaded = false;
 let host: HTMLElement;
 
+export interface ProfileIdentity {
+  name: string | null;
+  role: string | null;
+  company: string | null;
+}
+let identity: ProfileIdentity = { name: null, role: null, company: null };
+const identitySubs = new Set<() => void>();
+
+export function profileIdentity(): ProfileIdentity {
+  return identity;
+}
+export function onProfileIdentity(cb: () => void): void {
+  identitySubs.add(cb);
+}
+function updateIdentity(): void {
+  const first = cv?.experiences[0];
+  identity = {
+    name: cv?.contact.name ?? null,
+    role: first?.role ?? null,
+    company: first?.company ?? null,
+  };
+  identitySubs.forEach((fn) => fn());
+}
+
 export function profileView(): HTMLElement {
   host = h("div");
   if (!loaded) {
@@ -31,6 +55,7 @@ async function load(): Promise<void> {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   } finally {
     loaded = true;
+    updateIdentity();
     render();
   }
 }
@@ -45,23 +70,19 @@ function renderLoading(): void {
   const lines = [70, 90, 60].map((w) =>
     h("div", { class: "skeleton sk-line", style: `width:${w}%` }),
   );
-  host.append(h("div", { class: "panel" }, ...lines));
+  host.append(h("div", { class: "content" }, h("div", { class: "panel" }, ...lines)));
 }
 
 function renderUploading(): void {
   clear(host);
-  host.append(
-    h(
-      "div",
-      { class: "dropzone", style: "cursor:default" },
-      h(
-        "div",
-        { style: "display:inline-flex;align-items:center;gap:0.6rem;color:var(--text-muted)" },
-        h("span", { class: "spin", style: "color:var(--accent)" }),
-        h("span", { class: "dz-title", style: "margin:0" }, t("cv.uploading")),
-      ),
-    ),
+  const inner = h(
+    "div",
+    { style: "display:inline-flex;align-items:center;gap:0.6rem;color:var(--muted)" },
+    h("span", { class: "spin", style: "color:var(--accent)" }),
+    h("span", { class: "dz-title", style: "margin:0" }, t("cv.uploading")),
   );
+  const zone = h("div", { class: "dropzone", style: "cursor:default" }, inner);
+  host.append(h("div", { class: "content" }, zone));
 }
 
 async function upload(file: File): Promise<void> {
@@ -71,6 +92,7 @@ async function upload(file: File): Promise<void> {
     cv = stripMeta(res);
     extractionSkipped = res.extraction_skipped;
     sourcePath = res.source_pdf_path;
+    updateIdentity();
     render();
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
@@ -271,13 +293,20 @@ function languageSection(): HTMLElement {
   return wrap;
 }
 
-function sectionBlock(title: string, body: Node): HTMLElement {
-  return h(
-    "section",
-    { class: "section" },
-    h("header", {}, h("h2", {}, title)),
-    h("div", { class: "panel" }, body),
+function sectionBlock(title: string, body: Node, count?: number): HTMLElement {
+  const eyebrow = h(
+    "div",
+    { class: "eyebrow" },
+    title,
+    count != null ? h("span", { class: "count" }, String(count)) : null,
   );
+  return h("section", { class: "section" }, h("div", { class: "panel" }, eyebrow, body));
+}
+
+function initialsFrom(name: string | null): string {
+  if (!name) return "?";
+  const p = name.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
 async function save(btn: HTMLButtonElement): Promise<void> {
@@ -287,6 +316,7 @@ async function save(btn: HTMLButtonElement): Promise<void> {
   try {
     const res = await api.saveCV(cv!);
     cv = stripMeta(res);
+    updateIdentity();
     toast(t("toast.saved"));
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
@@ -298,30 +328,47 @@ async function save(btn: HTMLButtonElement): Promise<void> {
 
 function render(): void {
   clear(host);
-  host.append(
+  host.append(h("div", { class: "content" }, renderBody()));
+}
+
+function renderBody(): HTMLElement {
+  const body = h("div");
+
+  if (!cv) {
+    body.append(
+      h(
+        "div",
+        { class: "section", style: "margin-bottom:1.5rem" },
+        h("div", { class: "eyebrow" }, t("profile.title")),
+        h("p", { class: "empty", style: "text-align:left;padding:0" }, t("profile.sub")),
+      ),
+      dropzone(),
+      h("div", { class: "empty" }, h("h3", {}, t("cv.empty.title")), h("p", {}, t("cv.empty.body"))),
+    );
+    return body;
+  }
+
+  // identity hero
+  const first = cv.experiences[0];
+  const roleLine = first
+    ? h(
+        "div",
+        { class: "role" },
+        h("span", { class: "co" }, first.role ?? "—"),
+        first.company ? ` · ${first.company}` : "",
+      )
+    : h("div", { class: "role placeholder" }, t("profile.you"));
+  body.append(
     h(
-      "header",
-      { class: "section", style: "margin-bottom:1.5rem" },
-      h("h2", {}, t("profile.title")),
-      h("div", { class: "sub" }, t("profile.sub")),
+      "div",
+      { class: "identity" },
+      h("div", { class: "avatar" }, initialsFrom(cv.contact.name)),
+      h("div", {}, h("h1", {}, cv.contact.name ?? t("profile.title")), roleLine),
     ),
   );
 
-  if (!cv) {
-    host.append(
-      dropzone(),
-      h(
-        "div",
-        { class: "empty" },
-        h("h3", {}, t("cv.empty.title")),
-        h("p", {}, t("cv.empty.body")),
-      ),
-    );
-    return;
-  }
-
   if (extractionSkipped) {
-    host.append(h("div", { class: "notice notice-warn" }, t("cv.skipped")));
+    body.append(h("div", { class: "notice notice-warn" }, t("cv.skipped")));
   }
 
   const replaceBtn = h("button", { class: "btn btn-secondary", type: "button" }, t("cv.replace"));
@@ -331,18 +378,24 @@ function render(): void {
     const f = fileInput.files?.[0];
     if (f) void upload(f);
   });
-  host.append(
+  body.append(
     h(
       "div",
-      { style: "display:flex;align-items:center;gap:0.9rem;margin-bottom:1.5rem" },
+      { class: "replace-row" },
       replaceBtn,
       fileInput,
-      sourcePath ? h("span", { class: "filemeta" }, `${t("cv.file")}: ${sourcePath}`) : null,
+      sourcePath
+        ? h(
+            "span",
+            { class: "filechip" },
+            `${t("cv.file")}: ${(sourcePath.split(/[\\/]/).pop() ?? sourcePath)}`,
+          )
+        : null,
     ),
   );
 
   const c = cv.contact;
-  host.append(
+  body.append(
     sectionBlock(
       t("sec.contact"),
       h(
@@ -360,16 +413,17 @@ function render(): void {
       ),
     ),
     sectionBlock(t("sec.summary"), textarea(cv, "summary")),
-    sectionBlock(t("sec.skills"), tagInput(cv.skills)),
-    sectionBlock(t("sec.experience"), experienceSection()),
-    sectionBlock(t("sec.education"), educationSection()),
-    sectionBlock(t("sec.languages"), languageSection()),
+    sectionBlock(t("sec.skills"), tagInput(cv.skills), cv.skills.length || undefined),
+    sectionBlock(t("sec.experience"), experienceSection(), cv.experiences.length || undefined),
+    sectionBlock(t("sec.education"), educationSection(), cv.education.length || undefined),
+    sectionBlock(t("sec.languages"), languageSection(), cv.languages.length || undefined),
     sectionBlock(t("sec.achievements"), tagInput(cv.achievements)),
   );
 
   const saveBtn = h("button", { class: "btn btn-primary", type: "button" }, t("btn.save"));
   saveBtn.addEventListener("click", () => void save(saveBtn as HTMLButtonElement));
-  host.append(h("div", { class: "actions" }, saveBtn));
+  body.append(h("div", { class: "actions" }, saveBtn, h("span", { class: "hint" }, t("cv.saveHint"))));
+  return body;
 }
 
 // used by the "no CV yet" empty state to seed a blank editable CV is not needed;
