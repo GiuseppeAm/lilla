@@ -1,4 +1,11 @@
-import type { MasterCV, MasterCVOut, Preferences, PreferencesOut } from "./types";
+import type {
+  BudgetData,
+  MasterCV,
+  MasterCVOut,
+  Preferences,
+  PreferencesOut,
+  UsageSummary,
+} from "./types";
 
 class ApiError extends Error {}
 
@@ -48,6 +55,20 @@ export const api = {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(p),
+      }),
+    );
+  },
+
+  async getUsageSummary(): Promise<UsageSummary> {
+    return json<UsageSummary>(await fetch("/api/usage/summary"));
+  },
+
+  async saveBudget(b: BudgetData): Promise<void> {
+    await json(
+      await fetch("/api/usage/budget", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(b),
       }),
     );
   },

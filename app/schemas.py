@@ -1,6 +1,8 @@
 """Pydantic schemas. `MasterCVData` is used both as the LLM structured-output
 target (extraction) and as the API request/response body for editing."""
 
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -57,4 +59,40 @@ class PreferencesData(BaseModel):
 
 
 class PreferencesOut(PreferencesData):
+    id: int
+
+
+class UsageEventOut(BaseModel):
+    created_at: datetime
+    service: str
+    operation: str
+    model: str | None
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+
+
+class UsageGroup(BaseModel):
+    label: str
+    cost_usd: float
+    calls: int
+
+
+class UsageSummary(BaseModel):
+    today_usd: float
+    month_usd: float
+    calls_this_month: int
+    by_model: list[UsageGroup]
+    by_service: list[UsageGroup]
+    budget_usd: float
+    warn_threshold_pct: int
+    recent: list[UsageEventOut]
+
+
+class BudgetData(BaseModel):
+    monthly_limit_usd: float
+    warn_threshold_pct: int = 80
+
+
+class BudgetOut(BudgetData):
     id: int

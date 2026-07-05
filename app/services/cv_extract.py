@@ -6,9 +6,11 @@ never inferred or fabricated.
 """
 
 import fitz  # PyMuPDF
+from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.schemas import MasterCVData
+from app.services.usage import record_usage
 
 INTEGRITY_SYSTEM = """You extract a person's CV into a structured profile.
 
@@ -42,10 +44,11 @@ def extract_text(pdf_path: str) -> str:
         return "\n".join(page.get_text("text", sort=True) for page in doc)
 
 
-def structure_cv(raw_text: str) -> MasterCVData:
+def structure_cv(raw_text: str, db: Session | None = None) -> MasterCVData:
     """Structure raw CV text into MasterCVData via Claude (validated output).
 
-    Raises if no API key / API error — callers decide how to degrade.
+    Raises if no API key / API error — callers decide how to degrade. When `db`
+    is given, records the call's cost in the usage-tracking table.
     """
     import anthropic  # imported lazily so upload works even without the SDK path
 
@@ -58,4 +61,14 @@ def structure_cv(raw_text: str) -> MasterCVData:
         messages=[{"role": "user", "content": f"CV text:\n\n{raw_text}"}],
         output_format=MasterCVData,
     )
+    if db is not None:
+        record_usage(
+            db,
+            service="anthropic",
+            operation="cv_extraction",
+            model=settings.extraction_model,
+            usage=response.usage,
+            request_id=response._request_id,
+            ref="master_cv:1",
+        )
     return response.parsed_output

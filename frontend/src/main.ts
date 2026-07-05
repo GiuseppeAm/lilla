@@ -3,8 +3,9 @@ import { clear, h } from "./dom";
 import { getLang, onLangChange, setLang, t, type Lang } from "./i18n";
 import { onProfileIdentity, profileIdentity, profileView } from "./views/profile";
 import { preferencesView } from "./views/preferences";
+import { costsView } from "./views/costs";
 
-type ViewId = "profile" | "preferences";
+type ViewId = "profile" | "preferences" | "costs";
 let current: ViewId = "profile";
 
 const root = document.querySelector<HTMLDivElement>("#app")!;
@@ -94,7 +95,12 @@ function sidebar(): HTMLElement {
     h("div", { class: "navlabel" }, t("sidebar.myProfile")),
     h("nav", { class: "nav" }, navItem("profile", t("nav.profile"), ICONS.profile), navItem("preferences", t("nav.preferences"), ICONS.prefs)),
     h("div", { class: "navlabel" }, t("sidebar.search")),
-    h("nav", { class: "nav" }, soonItem(t("nav.opportunities"), ICONS.jobs), soonItem(t("nav.costs"), ICONS.costs)),
+    h(
+      "nav",
+      { class: "nav" },
+      soonItem(t("nav.opportunities"), ICONS.jobs),
+      navItem("costs", t("nav.costs"), ICONS.costs),
+    ),
     h(
       "div",
       { class: "side-foot" },
@@ -115,9 +121,20 @@ function sidebar(): HTMLElement {
 }
 
 /* ---------- shell ---------- */
+const VIEWS: Record<ViewId, () => HTMLElement> = {
+  profile: profileView,
+  preferences: preferencesView,
+  costs: costsView,
+};
+const CRUMB_KEY: Record<ViewId, string> = {
+  profile: "nav.profile",
+  preferences: "nav.preferences",
+  costs: "nav.costs",
+};
+
 function render(): void {
   clear(root);
-  const content = current === "profile" ? profileView() : preferencesView();
+  const content = VIEWS[current]();
   const themeBtn = h("button", { class: "icon-btn", type: "button", "aria-label": t("theme.toggle"), title: t("theme.toggle"), onclick: toggleTheme }, icon(ICONS.moon));
   root.append(
     h(
@@ -127,7 +144,7 @@ function render(): void {
       h(
         "div",
         { class: "main" },
-        h("div", { class: "topbar" }, h("div", { class: "crumb" }, t(current === "profile" ? "nav.profile" : "nav.preferences")), h("div", { class: "topbar-actions" }, themeBtn)),
+        h("div", { class: "topbar" }, h("div", { class: "crumb" }, t(CRUMB_KEY[current])), h("div", { class: "topbar-actions" }, themeBtn)),
         content,
       ),
     ),

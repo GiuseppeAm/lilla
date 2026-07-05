@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     JSON,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -169,3 +170,32 @@ class TasteProfile(Base):
     ratings_count: Mapped[int] = mapped_column(Integer, default=0)
     calibration: Mapped[dict] = mapped_column(JSON, default=dict)  # predicted vs actual
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class UsageEvent(Base):
+    """One outbound API call, for the cost-monitoring dashboard."""
+
+    __tablename__ = "usage_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    service: Mapped[str] = mapped_column(String(32))  # anthropic, adzuna, jooble, gmail, ...
+    operation: Mapped[str] = mapped_column(String(64))  # cv_extraction, job_scoring, ...
+    model: Mapped[str | None] = mapped_column(String(64))  # null for non-LLM calls
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_creation_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cache_read_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    request_id: Mapped[str | None] = mapped_column(String(128))
+    ref: Mapped[str | None] = mapped_column(String(128))  # e.g. "master_cv:1"
+
+
+class BudgetConfig(Base):
+    """Monthly spend budget. Single-row (id=1)."""
+
+    __tablename__ = "budget_config"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    monthly_limit_usd: Mapped[float] = mapped_column(Float, default=20.0)
+    warn_threshold_pct: Mapped[int] = mapped_column(Integer, default=80)

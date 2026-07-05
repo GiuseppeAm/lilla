@@ -56,6 +56,38 @@ export interface PreferencesOut extends Preferences {
   id: number;
 }
 
+export interface UsageEvent {
+  created_at: string;
+  service: string;
+  operation: string;
+  model: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+}
+
+export interface UsageGroup {
+  label: string;
+  cost_usd: number;
+  calls: number;
+}
+
+export interface UsageSummary {
+  today_usd: number;
+  month_usd: number;
+  calls_this_month: number;
+  by_model: UsageGroup[];
+  by_service: UsageGroup[];
+  budget_usd: number;
+  warn_threshold_pct: number;
+  recent: UsageEvent[];
+}
+
+export interface BudgetData {
+  monthly_limit_usd: number;
+  warn_threshold_pct: number;
+}
+
 export const emptyCV = (): MasterCV => ({
   contact: { name: null, email: null, phone: null, location: null, links: [] },
   summary: null,

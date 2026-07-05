@@ -58,7 +58,7 @@ async def upload_cv(file: UploadFile, db: Session = Depends(get_db)) -> MasterCV
 
     extraction_skipped = False
     try:
-        data = structure_cv(raw_text)
+        data = structure_cv(raw_text, db)
     except Exception:
         # No API key or LLM error: keep raw text so the user can add the key and
         # re-run, or fill the profile manually. Never block the upload.
