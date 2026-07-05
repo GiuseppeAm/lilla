@@ -4,6 +4,7 @@ import type {
   MasterCVOut,
   Preferences,
   PreferencesOut,
+  ScheduleData,
   UsageSummary,
 } from "./types";
 
@@ -69,6 +70,20 @@ export const api = {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(b),
+      }),
+    );
+  },
+
+  async getSchedule(): Promise<ScheduleData> {
+    return json<ScheduleData>(await fetch("/api/schedule"));
+  },
+
+  async saveSchedule(s: ScheduleData): Promise<ScheduleData> {
+    return json<ScheduleData>(
+      await fetch("/api/schedule", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(s),
       }),
     );
   },

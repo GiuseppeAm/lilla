@@ -199,3 +199,19 @@ class BudgetConfig(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     monthly_limit_usd: Mapped[float] = mapped_column(Float, default=20.0)
     warn_threshold_pct: Mapped[int] = mapped_column(Integer, default=80)
+
+
+class ScanSchedule(Base):
+    """When the autonomous market scan runs. Single-row (id=1).
+
+    `days` is a list of ISO weekdays (0=Monday..6=Sunday). Empty means the scan
+    is inert — no day is selected yet. Execution itself lands with Phase 2
+    (sourcing) + Phase 7 (always-on deployment); this table only holds the
+    user's preference.
+    """
+
+    __tablename__ = "scan_schedule"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    days: Mapped[list] = mapped_column(JSON, default=list)
+    time_of_day: Mapped[str] = mapped_column(String(5), default="06:00")  # "HH:MM", local time

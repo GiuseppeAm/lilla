@@ -69,6 +69,13 @@ const it: Dict = {
   "prefs.ralMin": "RAL minima (EUR)",
   "prefs.ralMinHint": "Preferibilmente escludi sotto questa soglia, salvo forte affinita'.",
 
+  "day.0": "Lun", "day.1": "Mar", "day.2": "Mer", "day.3": "Gio", "day.4": "Ven", "day.5": "Sab", "day.6": "Dom",
+  "schedule.title": "Frequenza di scansione",
+  "schedule.sub": "Scegli i giorni in cui LillA scansiona il mercato alla ricerca di nuove opportunita'.",
+  "schedule.time": "Orario",
+  "schedule.none": "Nessun giorno selezionato: la scansione automatica resta disattivata.",
+  "schedule.note": "La scansione automatica arrivera' con il sourcing (Fase 2) e richiedera' che l'app resti sempre attiva (Fase 7). Per ora questa preferenza viene salvata e sara' pronta.",
+
   "costs.sub": "Quanto spende LillA in chiamate API, e quanto puoi ancora spendere questo mese.",
   "costs.budget": "Budget mensile",
   "costs.of": "di",
@@ -163,6 +170,13 @@ const en: Dict = {
   "prefs.locationsHint": "e.g. Milan, Paris, Remote. Sources search by area.",
   "prefs.ralMin": "Min gross salary (EUR)",
   "prefs.ralMinHint": "Prefer to exclude below this, unless affinity is strong.",
+
+  "day.0": "Mon", "day.1": "Tue", "day.2": "Wed", "day.3": "Thu", "day.4": "Fri", "day.5": "Sat", "day.6": "Sun",
+  "schedule.title": "Scan frequency",
+  "schedule.sub": "Choose the days LillA scans the market for new opportunities.",
+  "schedule.time": "Time",
+  "schedule.none": "No day selected: automatic scanning stays off.",
+  "schedule.note": "Automatic scanning arrives with sourcing (Phase 2) and needs the app running continuously (Phase 7). For now this preference is saved and ready.",
 
   "costs.sub": "What LillA spends on API calls, and how much you have left this month.",
   "costs.budget": "Monthly budget",

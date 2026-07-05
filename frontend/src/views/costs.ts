@@ -1,9 +1,10 @@
 import { api } from "../api";
 import { clear, field, h, toast } from "../dom";
 import { t } from "../i18n";
-import type { BudgetData, UsageGroup, UsageSummary } from "../types";
+import type { BudgetData, ScheduleData, UsageGroup, UsageSummary } from "../types";
 
 let summary: UsageSummary | null = null;
+let schedule: ScheduleData | null = null;
 let loaded = false;
 let host: HTMLElement;
 
@@ -20,7 +21,7 @@ export function costsView(): HTMLElement {
 
 async function load(): Promise<void> {
   try {
-    summary = await api.getUsageSummary();
+    [summary, schedule] = await Promise.all([api.getUsageSummary(), api.getSchedule()]);
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   } finally {
@@ -184,6 +185,85 @@ async function saveBudget(data: BudgetData, btn: HTMLButtonElement): Promise<voi
   }
 }
 
+async function saveSchedule(data: ScheduleData, btn: HTMLButtonElement): Promise<void> {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.replaceChildren(h("span", { class: "spin" }), t("btn.saving"));
+  try {
+    schedule = await api.saveSchedule(data);
+    toast(t("toast.saved"));
+    render();
+  } catch (e) {
+    toast(`${t("toast.error")}: ${(e as Error).message}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function scheduleSection(sched: ScheduleData): HTMLElement {
+  const draft: ScheduleData = { days: [...sched.days], time_of_day: sched.time_of_day };
+  const dayButtons: HTMLButtonElement[] = [];
+
+  const noteBox = h("div", { class: "schedule-note" });
+  const renderNote = () => {
+    clear(noteBox);
+    noteBox.append(draft.days.length === 0 ? t("schedule.none") : t("schedule.note"));
+  };
+
+  for (let d = 0; d < 7; d++) {
+    const btn = h(
+      "button",
+      {
+        type: "button",
+        "aria-pressed": draft.days.includes(d),
+        onclick: () => {
+          const i = draft.days.indexOf(d);
+          if (i >= 0) draft.days.splice(i, 1);
+          else draft.days.push(d);
+          btn.setAttribute("aria-pressed", String(draft.days.includes(d)));
+          renderNote();
+        },
+      },
+      t(`day.${d}`),
+    );
+    dayButtons.push(btn);
+  }
+
+  const timeInput = h("input", {
+    type: "time",
+    class: "schedule-time",
+    value: draft.time_of_day,
+  }) as HTMLInputElement;
+  timeInput.addEventListener("input", () => {
+    draft.time_of_day = timeInput.value || draft.time_of_day;
+  });
+
+  const saveBtn = h("button", { class: "btn btn-secondary", type: "button" }, t("btn.save"));
+  saveBtn.addEventListener("click", () => void saveSchedule(draft, saveBtn as HTMLButtonElement));
+
+  renderNote();
+
+  return h(
+    "section",
+    { class: "section" },
+    h(
+      "div",
+      { class: "panel" },
+      h("div", { class: "eyebrow" }, t("schedule.title")),
+      h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("schedule.sub")),
+      h(
+        "div",
+        { class: "schedule-row" },
+        h("div", { class: "daypicker" }, ...dayButtons),
+        field(t("schedule.time"), timeInput),
+        saveBtn,
+      ),
+      noteBox,
+    ),
+  );
+}
+
 function render(): void {
   clear(host);
   const content = h("div", { class: "content" });
@@ -195,6 +275,8 @@ function render(): void {
       h("div", {}, h("h1", {}, t("nav.costs")), h("div", { class: "role" }, t("costs.sub"))),
     ),
   );
+
+  if (schedule) content.append(scheduleSection(schedule));
 
   if (!summary) {
     content.append(h("div", { class: "empty" }, h("p", {}, t("toast.error"))));

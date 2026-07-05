@@ -268,7 +268,7 @@ button, input, textarea, select { font-family: inherit; font-size: inherit; colo
 .field { margin-bottom: 1.05rem; }
 .field:last-child { margin-bottom: 0; }
 .field > label { display: block; font-size: var(--t-sm); font-weight: 600; color: var(--ink); margin-bottom: 0.35rem; }
-.field .hint { font-size: var(--t-xs); color: var(--faint); margin-top: 0.3rem; }
+.hint { font-size: var(--t-xs); color: var(--faint); margin-top: 0.3rem; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.05rem; }
 @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
 
@@ -378,6 +378,20 @@ select { cursor: pointer; }
 .toast { background: oklch(0.28 0.03 var(--hue)); color: oklch(0.97 0.01 var(--hue)); padding: 0.6rem 1rem; border-radius: var(--r); font-size: var(--t-sm); box-shadow: var(--shadow); animation: toast-in 0.22s var(--ease); }
 .toast.err { background: oklch(0.45 0.13 27); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------------- scan schedule ---------------- */
+
+.schedule-row { display: flex; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; }
+.daypicker { display: flex; gap: 0.4rem; }
+.daypicker button {
+  width: 2.6rem; height: 2.6rem; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--muted); font-size: var(--t-sm); font-weight: 650;
+  cursor: pointer; transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+.daypicker button:hover:not([aria-pressed="true"]) { border-color: var(--muted); color: var(--ink); }
+.daypicker button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.schedule-time { width: auto; flex: 0 0 auto; }
+.schedule-note { display: flex; gap: 0.5rem; align-items: flex-start; font-size: var(--t-sm); color: var(--muted); margin-top: 1rem; }
 
 /* ---------------- costs dashboard (dataviz) ---------------- */
 

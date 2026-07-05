@@ -96,3 +96,12 @@ class BudgetData(BaseModel):
 
 class BudgetOut(BudgetData):
     id: int
+
+
+class ScheduleData(BaseModel):
+    days: list[int] = []  # ISO weekday: 0=Monday..6=Sunday
+    time_of_day: str = "06:00"  # "HH:MM", local time
+
+
+class ScheduleOut(ScheduleData):
+    id: int

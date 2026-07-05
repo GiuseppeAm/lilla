@@ -88,6 +88,11 @@ export interface BudgetData {
   warn_threshold_pct: number;
 }
 
+export interface ScheduleData {
+  days: number[]; // ISO weekday: 0=Monday..6=Sunday
+  time_of_day: string; // "HH:MM"
+}
+
 export const emptyCV = (): MasterCV => ({
   contact: { name: null, email: null, phone: null, location: null, links: [] },
   summary: null,
