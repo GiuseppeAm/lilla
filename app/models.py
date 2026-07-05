@@ -45,20 +45,18 @@ class MasterCV(Base):
 
 
 class Preferences(Base):
-    """Work preferences and hard constraints. Single-row (id=1) at personal scale."""
+    """What I'm looking for. Single-row (id=1) at personal scale.
+
+    Matching is affinity-first: a free-text `job_description` (+ the Master CV) drives relevance.
+    `locations` and `ral_min` are the only hard filters LillA always respects.
+    """
 
     __tablename__ = "preferences"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    job_description: Mapped[str | None] = mapped_column(Text)  # "describe the job you want"
     locations: Mapped[list] = mapped_column(JSON, default=list)
-    roles: Mapped[list] = mapped_column(JSON, default=list)
-    seniority: Mapped[str | None] = mapped_column(String(64))
-    contract_type: Mapped[str | None] = mapped_column(String(64))  # inquadramento
     ral_min: Mapped[int | None] = mapped_column(Integer)
-    ral_target: Mapped[int | None] = mapped_column(Integer)
-    remote_policy: Mapped[str | None] = mapped_column(String(64))
-    deal_breakers: Mapped[list] = mapped_column(JSON, default=list)
-    nice_to_haves: Mapped[list] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )

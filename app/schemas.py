@@ -51,15 +51,9 @@ class MasterCVOut(MasterCVData):
 
 
 class PreferencesData(BaseModel):
-    locations: list[str] = []
-    roles: list[str] = []
-    seniority: str | None = None
-    contract_type: str | None = None  # inquadramento
-    ral_min: int | None = None
-    ral_target: int | None = None
-    remote_policy: str | None = None
-    deal_breakers: list[str] = []
-    nice_to_haves: list[str] = []
+    job_description: str | None = None  # "describe the job you want"
+    locations: list[str] = []           # hard filter
+    ral_min: int | None = None          # hard filter
 
 
 class PreferencesOut(PreferencesData):

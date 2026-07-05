@@ -47,15 +47,9 @@ export interface MasterCVOut extends MasterCV {
 }
 
 export interface Preferences {
+  job_description: string | null;
   locations: string[];
-  roles: string[];
-  seniority: string | null;
-  contract_type: string | null;
   ral_min: number | null;
-  ral_target: number | null;
-  remote_policy: string | null;
-  deal_breakers: string[];
-  nice_to_haves: string[];
 }
 
 export interface PreferencesOut extends Preferences {

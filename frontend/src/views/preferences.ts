@@ -1,5 +1,5 @@
 import { api } from "../api";
-import { clear, field, h, select, tagInput, textInput, toast } from "../dom";
+import { clear, field, h, tagInput, textarea, textInput, toast } from "../dom";
 import { t } from "../i18n";
 import type { Preferences } from "../types";
 
@@ -65,43 +65,47 @@ function render(): void {
   const content = h("div", { class: "content" });
 
   content.append(
-    h("div", { class: "identity", style: "margin-bottom:1.5rem" }, h("div", {}, h("h1", {}, t("prefs.title")), h("div", { class: "role" }, t("prefs.sub")))),
-  );
-
-  const seniority = [
-    { value: "", label: t("sen.none") },
-    { value: "junior", label: t("sen.junior") },
-    { value: "mid", label: t("sen.mid") },
-    { value: "senior", label: t("sen.senior") },
-    { value: "lead", label: t("sen.lead") },
-    { value: "exec", label: t("sen.exec") },
-  ];
-  const remote = [
-    { value: "", label: t("rem.any") },
-    { value: "remote", label: t("rem.remote") },
-    { value: "hybrid", label: t("rem.hybrid") },
-    { value: "onsite", label: t("rem.onsite") },
-  ];
-
-  const panel = h(
-    "div",
-    { class: "panel" },
-    h("div", { class: "eyebrow" }, t("prefs.criteria")),
-    field(t("prefs.locations"), tagInput(p.locations)),
-    field(t("prefs.roles"), tagInput(p.roles)),
     h(
       "div",
-      { class: "grid-2" },
-      field(t("prefs.seniority"), select(p, "seniority", seniority)),
-      field(t("prefs.remote"), select(p, "remote_policy", remote)),
-      field(t("prefs.contract"), textInput(p, "contract_type")),
-      field(t("prefs.ralMin"), textInput(p, "ral_min", { type: "number", placeholder: "50000" })),
+      { class: "identity", style: "margin-bottom:1.5rem" },
+      h("div", {}, h("h1", {}, t("prefs.title")), h("div", { class: "role" }, t("prefs.sub"))),
     ),
-    field(t("prefs.ralTarget"), textInput(p, "ral_target", { type: "number", placeholder: "70000" })),
-    field(t("prefs.dealbreakers"), tagInput(p.deal_breakers)),
-    field(t("prefs.nicetohaves"), tagInput(p.nice_to_haves)),
   );
-  content.append(h("section", { class: "section" }, panel));
+
+  const desc = textarea(p, "job_description");
+  desc.setAttribute("placeholder", t("prefs.describePlaceholder"));
+  desc.style.minHeight = "9rem";
+  content.append(
+    h(
+      "section",
+      { class: "section" },
+      h(
+        "div",
+        { class: "panel" },
+        h("div", { class: "eyebrow" }, t("prefs.describe")),
+        desc,
+        h("div", { class: "hint", style: "margin-top:0.5rem" }, t("prefs.describeHint")),
+      ),
+    ),
+  );
+
+  content.append(
+    h(
+      "section",
+      { class: "section" },
+      h(
+        "div",
+        { class: "panel" },
+        h("div", { class: "eyebrow" }, t("prefs.filters")),
+        field(t("prefs.locations"), tagInput(p.locations), t("prefs.locationsHint")),
+        field(
+          t("prefs.ralMin"),
+          textInput(p, "ral_min", { type: "number", placeholder: "120000" }),
+          t("prefs.ralMinHint"),
+        ),
+      ),
+    ),
+  );
 
   const saveBtn = h("button", { class: "btn btn-primary", type: "button" }, t("btn.save"));
   saveBtn.addEventListener("click", () => void save(saveBtn as HTMLButtonElement));
