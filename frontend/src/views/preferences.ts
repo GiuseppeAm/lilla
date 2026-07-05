@@ -97,6 +97,7 @@ function render(): void {
         "div",
         { class: "panel" },
         h("div", { class: "eyebrow" }, t("prefs.filters")),
+        h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("prefs.filtersHint")),
         field(t("prefs.locations"), tagInput(p.locations), t("prefs.locationsHint")),
         field(
           t("prefs.ralMin"),
