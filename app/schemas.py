@@ -111,3 +111,25 @@ class ScheduleData(BaseModel):
 
 class ScheduleOut(ScheduleData):
     id: int
+
+
+class ScanResultOut(BaseModel):
+    queries_run: int
+    fetched_by_source: dict[str, int]
+    new_opportunities: int
+    duplicates_skipped: int
+    errors: list[str]
+
+
+class OpportunityOut(BaseModel):
+    id: int
+    source: str
+    external_id: str
+    title: str
+    company: str | None
+    location: str | None
+    description: str | None
+    salary: str | None
+    url: str | None
+    normalized_fields: dict
+    fetched_at: datetime

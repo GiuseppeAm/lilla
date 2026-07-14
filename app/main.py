@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.db import init_db
-from app.routers import profile, schedule, usage
+from app.routers import profile, schedule, sourcing, usage
 
 
 @asynccontextmanager
@@ -26,6 +26,7 @@ def health() -> dict:
 app.include_router(profile.router, prefix="/api", tags=["profile"])
 app.include_router(usage.router, prefix="/api", tags=["usage"])
 app.include_router(schedule.router, prefix="/api", tags=["schedule"])
+app.include_router(sourcing.router, prefix="/api", tags=["sourcing"])
 
 # Serve the built frontend at / (after API routes, so they take priority).
 # In dev, run the Vite dev server instead (it proxies /api to this server).
