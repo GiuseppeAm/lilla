@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     extraction_model: str = "claude-sonnet-5"  # structured CV extraction (Phase 1)
 
+    # Job sources (Phase 2)
+    adzuna_app_id: str | None = None
+    adzuna_app_key: str | None = None
+    jooble_api_key: str | None = None
+    jsearch_api_key: str | None = None
+
     # Populated in later phases.
     fit_notify_threshold: int = 4
     lillai_api_key: str | None = None

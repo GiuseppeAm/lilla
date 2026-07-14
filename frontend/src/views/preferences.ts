@@ -1,7 +1,7 @@
 import { api } from "../api";
-import { clear, field, h, tagInput, textarea, textInput, toast } from "../dom";
+import { clear, field, h, itemBlock, tagInput, textarea, textInput, toast } from "../dom";
 import { t } from "../i18n";
-import type { Preferences } from "../types";
+import type { Preferences, TargetCompany } from "../types";
 
 let prefs: Preferences | null = null;
 let loaded = false;
@@ -58,6 +58,50 @@ async function save(btn: HTMLButtonElement): Promise<void> {
   }
 }
 
+function companiesSection(companies: TargetCompany[]): HTMLElement {
+  const wrap = h("div");
+  const draw = () => {
+    clear(wrap);
+    if (companies.length === 0) {
+      wrap.append(h("p", { class: "hint", style: "margin:0 0 0.9rem" }, t("prefs.companyEmpty")));
+    }
+    companies.forEach((co, i) => {
+      wrap.append(
+        itemBlock(
+          t("prefs.companies"),
+          i,
+          () => {
+            companies.splice(i, 1);
+            draw();
+          },
+          h(
+            "div",
+            { class: "grid-2" },
+            field(t("prefs.companyName"), textInput(co, "name")),
+            field(t("prefs.companyUrl"), textInput(co, "url", { type: "text", placeholder: "https://..." })),
+          ),
+        ),
+      );
+    });
+    wrap.append(
+      h(
+        "button",
+        {
+          class: "btn btn-secondary add-row",
+          type: "button",
+          onclick: () => {
+            companies.push({ name: "", url: "" });
+            draw();
+          },
+        },
+        t("prefs.companyAdd"),
+      ),
+    );
+  };
+  draw();
+  return wrap;
+}
+
 function render(): void {
   if (!prefs) return;
   const p = prefs;
@@ -104,6 +148,20 @@ function render(): void {
           textInput(p, "ral_min", { type: "number", placeholder: "120000" }),
           t("prefs.ralMinHint"),
         ),
+      ),
+    ),
+  );
+
+  content.append(
+    h(
+      "section",
+      { class: "section" },
+      h(
+        "div",
+        { class: "panel" },
+        h("div", { class: "eyebrow" }, t("prefs.companies")),
+        h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("prefs.companiesHint")),
+        companiesSection(p.target_companies),
       ),
     ),
   );

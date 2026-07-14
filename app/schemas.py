@@ -52,10 +52,16 @@ class MasterCVOut(MasterCVData):
     extraction_skipped: bool = False
 
 
+class TargetCompany(BaseModel):
+    name: str
+    url: str
+
+
 class PreferencesData(BaseModel):
     job_description: str | None = None  # "describe the job you want"
     locations: list[str] = []           # hard filter
     ral_min: int | None = None          # hard filter
+    target_companies: list[TargetCompany] = []  # career pages to watch directly
 
 
 class PreferencesOut(PreferencesData):

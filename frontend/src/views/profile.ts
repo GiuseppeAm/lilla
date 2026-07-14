@@ -1,5 +1,5 @@
 import { api } from "../api";
-import { clear, field, h, tagInput, textarea, textInput, toast } from "../dom";
+import { clear, field, h, itemBlock, tagInput, textarea, textInput, toast } from "../dom";
 import { t } from "../i18n";
 import { emptyCV, type Education, type Experience, type Language, type MasterCV } from "../types";
 
@@ -134,20 +134,6 @@ function dropzone(): HTMLElement {
   );
   zone.addEventListener("drop", (e) => handle((e as DragEvent).dataTransfer?.files?.[0]));
   return zone;
-}
-
-function itemBlock(label: string, index: number, onRemove: () => void, ...fields: Node[]): HTMLElement {
-  return h(
-    "div",
-    { class: "item" },
-    h(
-      "div",
-      { class: "item-head" },
-      h("span", { class: "n" }, `${label} ${index + 1}`),
-      h("button", { class: "btn btn-danger-ghost", type: "button", onclick: onRemove }, "×"),
-    ),
-    ...fields,
-  );
 }
 
 function experienceSection(): HTMLElement {

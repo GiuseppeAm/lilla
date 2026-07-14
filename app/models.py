@@ -58,6 +58,7 @@ class Preferences(Base):
     job_description: Mapped[str | None] = mapped_column(Text)  # "describe the job you want"
     locations: Mapped[list] = mapped_column(JSON, default=list)
     ral_min: Mapped[int | None] = mapped_column(Integer)
+    target_companies: Mapped[list] = mapped_column(JSON, default=list)  # [{name, url}, ...]
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )

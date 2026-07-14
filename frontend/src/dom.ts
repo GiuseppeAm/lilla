@@ -33,6 +33,26 @@ export function clear(node: HTMLElement): void {
   node.replaceChildren();
 }
 
+/** A removable, numbered item block for repeatable lists (experiences, companies, ...). */
+export function itemBlock(
+  label: string,
+  index: number,
+  onRemove: () => void,
+  ...fields: Node[]
+): HTMLElement {
+  return h(
+    "div",
+    { class: "item" },
+    h(
+      "div",
+      { class: "item-head" },
+      h("span", { class: "n" }, `${label} ${index + 1}`),
+      h("button", { class: "btn btn-danger-ghost", type: "button", onclick: onRemove }, "×"),
+    ),
+    ...fields,
+  );
+}
+
 export function toast(message: string, isError = false): void {
   let box = document.querySelector<HTMLElement>(".toasts");
   if (!box) {

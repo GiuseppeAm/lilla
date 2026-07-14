@@ -46,10 +46,16 @@ export interface MasterCVOut extends MasterCV {
   extraction_skipped: boolean;
 }
 
+export interface TargetCompany {
+  name: string;
+  url: string;
+}
+
 export interface Preferences {
   job_description: string | null;
   locations: string[];
   ral_min: number | null;
+  target_companies: TargetCompany[];
 }
 
 export interface PreferencesOut extends Preferences {
