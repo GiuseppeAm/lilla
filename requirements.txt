@@ -6,12 +6,14 @@ pydantic>=2.7
 pydantic-settings>=2.3
 python-dotenv>=1.0
 
+# Installed as their phases landed:
+anthropic>=0.40               # Phase 1 — CV extraction (also Phase 3 scoring)
+pymupdf                       # Phase 1 — CV parsing
+httpx>=0.27                   # Phase 2 — source API clients
+
 # Added in later phases (kept here as a roadmap, install when the phase lands):
-# anthropic>=0.40            # Phase 3 — scoring + tailoring
 # sentence-transformers      # Phase 3 — local embeddings
-# pymupdf                    # Phase 1 — CV parsing
 # apscheduler>=3.10          # Phase 7 — daily scheduler
 # google-api-python-client   # Phase 4 — Gmail API
 # google-auth-oauthlib       # Phase 4 — Gmail OAuth
 # weasyprint                 # Phase 5 — tailored CV render
-# httpx                      # Phase 2 — source API clients
