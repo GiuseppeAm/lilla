@@ -11,9 +11,10 @@ anthropic>=0.40               # Phase 1 — CV extraction (also Phase 3 scoring)
 pymupdf                       # Phase 1 — CV parsing
 httpx>=0.27                   # Phase 2 — source API clients
 
+google-api-python-client>=2.100  # Phase 4 — Gmail API
+google-auth-oauthlib>=1.2        # Phase 4 — Gmail OAuth
+
 # Added in later phases (kept here as a roadmap, install when the phase lands):
 # sentence-transformers      # Phase 3 — local embeddings
 # apscheduler>=3.10          # Phase 7 — daily scheduler
-# google-api-python-client   # Phase 4 — Gmail API
-# google-auth-oauthlib       # Phase 4 — Gmail OAuth
 # weasyprint                 # Phase 5 — tailored CV render

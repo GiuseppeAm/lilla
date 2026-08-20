@@ -1,9 +1,9 @@
 import { api } from "../api";
 import { clear, field, h, toast } from "../dom";
 import { t } from "../i18n";
-import type { ScanResultOut, ScheduleData, ScoringResultOut } from "../types";
+import type { NotifyResultOut, ScanResultOut, ScheduleData, ScoringResultOut } from "../types";
 
-type LastResult = { scan: ScanResultOut; score: ScoringResultOut | null } | null;
+type LastResult = { scan: ScanResultOut; score: ScoringResultOut | null; notify: NotifyResultOut | null } | null;
 
 let schedule: ScheduleData | null = null;
 let loaded = false;
@@ -136,7 +136,17 @@ async function runAll(btn: HTMLButtonElement): Promise<void> {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   }
 
-  lastResult = { scan, score };
+  let notify: NotifyResultOut | null = null;
+  if (score) {
+    try {
+      btn.replaceChildren(h("span", { class: "spin" }), t("scan.runningNotify"));
+      notify = await api.runNotify();
+    } catch (e) {
+      toast(`${t("toast.error")}: ${(e as Error).message}`, true);
+    }
+  }
+
+  lastResult = { scan, score, notify };
   if (score) toast(t("scan.done"));
   setRunning(false, btn);
   btn.textContent = label;
@@ -174,7 +184,7 @@ function lastResultSection(): HTMLElement {
   if (!lastResult) {
     body.push(h("p", { class: "scan-idle" }, t("scan.idle")));
   } else {
-    const { scan, score } = lastResult;
+    const { scan, score, notify } = lastResult;
     const fetched = Object.values(scan.fetched_by_source).reduce((a, b) => a + b, 0);
     const tiles = [
       statTile(t("scan.fetched"), fetched),
@@ -188,7 +198,15 @@ function lastResultSection(): HTMLElement {
 
     if (!score) body.push(h("div", { class: "notice notice-warn" }, t("scan.scoreFailed")));
 
-    const allErrors = [...scan.errors, ...(score?.errors ?? [])];
+    if (notify) {
+      if (notify.sent) {
+        body.push(h("div", { class: "notice notice-info" }, t("scan.notifySent").replace("{n}", String(notify.count))));
+      } else if (!notify.errors.length) {
+        body.push(h("div", { class: "notice notice-info" }, t("scan.notifyNone")));
+      }
+    }
+
+    const allErrors = [...scan.errors, ...(score?.errors ?? []), ...(notify?.errors ?? [])];
     const err = errorsList(allErrors);
     if (err) body.push(err);
   }

@@ -139,6 +139,12 @@ export interface ScoringResultOut {
   errors: string[];
 }
 
+export interface NotifyResultOut {
+  sent: boolean;
+  count: number;
+  errors: string[];
+}
+
 export const emptyCV = (): MasterCV => ({
   contact: { name: null, email: null, phone: null, location: null, links: [] },
   summary: null,

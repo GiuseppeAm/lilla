@@ -2,6 +2,7 @@ import type {
   BudgetData,
   MasterCV,
   MasterCVOut,
+  NotifyResultOut,
   OpportunityOut,
   Preferences,
   PreferencesOut,
@@ -101,5 +102,9 @@ export const api = {
 
   async runScoring(): Promise<ScoringResultOut> {
     return json<ScoringResultOut>(await fetch("/api/score/run", { method: "POST" }));
+  },
+
+  async runNotify(): Promise<NotifyResultOut> {
+    return json<NotifyResultOut>(await fetch("/api/notify/run", { method: "POST" }));
   },
 };

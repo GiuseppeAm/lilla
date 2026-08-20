@@ -142,3 +142,9 @@ class OpportunityOut(BaseModel):
 class ScoringResultOut(BaseModel):
     scored: int
     errors: list[str]
+
+
+class NotifyResultOut(BaseModel):
+    sent: bool
+    count: int
+    errors: list[str]

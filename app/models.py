@@ -94,6 +94,7 @@ class Opportunity(Base):
     normalized_fields: Mapped[dict] = mapped_column(JSON, default=dict)
     embedding: Mapped[list | None] = mapped_column(JSON)  # stored vector for cosine match
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     score: Mapped["Score | None"] = relationship(
         back_populates="opportunity", uselist=False, cascade="all, delete-orphan"

@@ -24,8 +24,14 @@ class Settings(BaseSettings):
     jooble_api_key: str | None = None
     jsearch_api_key: str | None = None
 
+    # Notifications (Phase 4)
+    gmail_client_id: str | None = None
+    gmail_client_secret: str | None = None
+    gmail_refresh_token: str | None = None
+    notify_email_to: str | None = None
+    fit_notify_threshold: int = 3
+
     # Populated in later phases.
-    fit_notify_threshold: int = 4
     lillai_api_key: str | None = None
 
 
