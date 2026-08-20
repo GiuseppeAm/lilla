@@ -118,6 +118,7 @@ class ScanResultOut(BaseModel):
     fetched_by_source: dict[str, int]
     new_opportunities: int
     duplicates_skipped: int
+    query_mismatch_skipped: int
     errors: list[str]
 
 
@@ -133,3 +134,11 @@ class OpportunityOut(BaseModel):
     url: str | None
     normalized_fields: dict
     fetched_at: datetime
+    predicted_fit: int | None = None
+    rationale: str | None = None
+    feature_breakdown: dict | None = None
+
+
+class ScoringResultOut(BaseModel):
+    scored: int
+    errors: list[str]

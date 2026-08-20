@@ -3,9 +3,11 @@ import { clear, h } from "./dom";
 import { getLang, onLangChange, setLang, t, type Lang } from "./i18n";
 import { onProfileIdentity, profileIdentity, profileView } from "./views/profile";
 import { preferencesView } from "./views/preferences";
+import { opportunitiesView } from "./views/opportunities";
+import { scanView } from "./views/scan";
 import { costsView } from "./views/costs";
 
-type ViewId = "profile" | "preferences" | "costs";
+type ViewId = "profile" | "preferences" | "scan" | "opportunities" | "costs";
 let current: ViewId = "profile";
 
 const root = document.querySelector<HTMLDivElement>("#app")!;
@@ -25,6 +27,7 @@ function icon(paths: string): SVGSVGElement {
 const ICONS = {
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
   prefs: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  scan: '<circle cx="12" cy="12" r="7"/><path d="M12 5v2M12 17v2M5 12h2M17 12h2"/>',
   jobs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   costs: '<path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-6"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -68,16 +71,6 @@ function navItem(id: ViewId, label: string, glyph: string): HTMLElement {
   );
 }
 
-function soonItem(label: string, glyph: string): HTMLElement {
-  return h(
-    "button",
-    { type: "button", disabled: true },
-    icon(glyph),
-    label,
-    h("span", { class: "soon" }, t("nav.soon")),
-  );
-}
-
 function sidebar(): HTMLElement {
   const id = profileIdentity();
   const langBtn = (l: Lang, label: string) =>
@@ -98,7 +91,8 @@ function sidebar(): HTMLElement {
     h(
       "nav",
       { class: "nav" },
-      soonItem(t("nav.opportunities"), ICONS.jobs),
+      navItem("scan", t("nav.scan"), ICONS.scan),
+      navItem("opportunities", t("nav.opportunities"), ICONS.jobs),
       navItem("costs", t("nav.costs"), ICONS.costs),
     ),
     h(
@@ -124,11 +118,15 @@ function sidebar(): HTMLElement {
 const VIEWS: Record<ViewId, () => HTMLElement> = {
   profile: profileView,
   preferences: preferencesView,
+  scan: scanView,
+  opportunities: opportunitiesView,
   costs: costsView,
 };
 const CRUMB_KEY: Record<ViewId, string> = {
   profile: "nav.profile",
   preferences: "nav.preferences",
+  scan: "nav.scan",
+  opportunities: "nav.opportunities",
   costs: "nav.costs",
 };
 

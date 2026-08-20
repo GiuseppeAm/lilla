@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     extraction_model: str = "claude-sonnet-5"  # structured CV extraction (Phase 1)
     prefilter_model: str = "claude-haiku-4-5"  # cheap bulk work: query derivation, pre-filter
+    scoring_model: str = "claude-sonnet-5"  # opportunity affinity scoring (Phase 3)
 
     # Job sources (Phase 2)
     adzuna_app_id: str | None = None

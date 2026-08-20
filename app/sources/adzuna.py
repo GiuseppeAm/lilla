@@ -52,7 +52,10 @@ class AdzunaSource(JobSource):
             "app_id": settings.adzuna_app_id,
             "app_key": settings.adzuna_app_key,
             "results_per_page": 20,
-            "what": query,
+            # what_and requires every query word to appear (order-independent) — plain
+            # `what` matches on any single word, which let e.g. "Chief AI Officer" pull
+            # in unrelated "Chief ..." titles.
+            "what_and": query,
         }
         if location and "remote" not in location.lower():
             params["where"] = location

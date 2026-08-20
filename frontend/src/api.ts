@@ -2,9 +2,12 @@ import type {
   BudgetData,
   MasterCV,
   MasterCVOut,
+  OpportunityOut,
   Preferences,
   PreferencesOut,
+  ScanResultOut,
   ScheduleData,
+  ScoringResultOut,
   UsageSummary,
 } from "./types";
 
@@ -86,5 +89,17 @@ export const api = {
         body: JSON.stringify(s),
       }),
     );
+  },
+
+  async getOpportunities(): Promise<OpportunityOut[]> {
+    return json<OpportunityOut[]>(await fetch("/api/opportunities"));
+  },
+
+  async runScan(): Promise<ScanResultOut> {
+    return json<ScanResultOut>(await fetch("/api/scan/run", { method: "POST" }));
+  },
+
+  async runScoring(): Promise<ScoringResultOut> {
+    return json<ScoringResultOut>(await fetch("/api/score/run", { method: "POST" }));
   },
 };

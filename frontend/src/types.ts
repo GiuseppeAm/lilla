@@ -99,6 +99,46 @@ export interface ScheduleData {
   time_of_day: string; // "HH:MM"
 }
 
+export interface OpportunityFeatureBreakdown {
+  seniority_fit: string;
+  domain_fit: string;
+  location_fit: string;
+  compensation_fit: string;
+  highlights: string[];
+  concerns: string[];
+}
+
+export interface OpportunityOut {
+  id: number;
+  source: string;
+  external_id: string;
+  title: string;
+  company: string | null;
+  location: string | null;
+  description: string | null;
+  salary: string | null;
+  url: string | null;
+  normalized_fields: Record<string, unknown>;
+  fetched_at: string;
+  predicted_fit: number | null;
+  rationale: string | null;
+  feature_breakdown: OpportunityFeatureBreakdown | null;
+}
+
+export interface ScanResultOut {
+  queries_run: number;
+  fetched_by_source: Record<string, number>;
+  new_opportunities: number;
+  duplicates_skipped: number;
+  query_mismatch_skipped: number;
+  errors: string[];
+}
+
+export interface ScoringResultOut {
+  scored: number;
+  errors: string[];
+}
+
 export const emptyCV = (): MasterCV => ({
   contact: { name: null, email: null, phone: null, location: null, links: [] },
   summary: null,
