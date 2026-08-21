@@ -28,6 +28,7 @@ def trigger_scan(db: Session = Depends(get_db)) -> ScanResultOut:
         new_opportunities=result.new_opportunities,
         duplicates_skipped=result.duplicates_skipped,
         low_relevance_skipped=result.low_relevance_skipped,
+        location_filtered_skipped=result.location_filtered_skipped,
         errors=result.errors,
     )
 

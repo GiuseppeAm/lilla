@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import MasterCV, Opportunity, Preferences, Score
+from app.services.location_filter import passes_location
 from app.services.usage import record_usage
 
 SYSTEM_TEMPLATE = """You assess how well a job opportunity fits a specific candidate, for LillA
@@ -70,6 +71,7 @@ class ScoreOutput(BaseModel):
 class ScoringResult:
     scored: int = 0
     skipped_low_relevance: int = 0
+    skipped_location: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -149,6 +151,13 @@ def run_scoring(db: Session) -> ScoringResult:
         # semantic gate entirely and is let through rather than silently dropped.
         if opp.relevance is not None and opp.relevance < settings.relevance_threshold:
             result.skipped_low_relevance += 1
+            continue
+
+        # Same reasoning as the relevance check above: a location preference set (or changed)
+        # after this row was ingested shouldn't cost a Sonnet call on a row that would now be
+        # filtered at sourcing time.
+        if not passes_location(opp.location, prefs.locations, prefs.remote_ok):
+            result.skipped_location += 1
             continue
 
         try:

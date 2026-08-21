@@ -64,6 +64,7 @@ class PreferencesData(BaseModel):
     job_description: str | None = None  # "describe the job you want"
     locations: list[str] = []           # hard filter
     ral_min: int | None = None          # hard filter
+    remote_ok: bool = False             # include full-remote postings outside `locations`
     target_companies: list[TargetCompany] = []  # career pages to watch directly
 
 
@@ -124,6 +125,7 @@ class ScanResultOut(BaseModel):
     new_opportunities: int
     duplicates_skipped: int
     low_relevance_skipped: int
+    location_filtered_skipped: int
     errors: list[str]
 
 
@@ -151,6 +153,7 @@ class OpportunityOut(BaseModel):
 class ScoringResultOut(BaseModel):
     scored: int
     skipped_low_relevance: int
+    skipped_location: int
     errors: list[str]
 
 

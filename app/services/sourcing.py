@@ -4,7 +4,7 @@ dedup, gate on semantic relevance, and persist new Opportunity rows.
 Pipeline shape (reworked 2026-08-20, see PROJECT.md):
 
     SearchProfile (semantic, cached)  ->  query composition (deterministic)
-      ->  sources  ->  dedup  ->  semantic relevance gate  ->  Opportunity
+      ->  sources  ->  dedup  ->  semantic relevance gate  ->  location gate  ->  Opportunity
 
 Keyword strings survive only as the *transport* the source APIs demand — they accept nothing
 else. The intelligence sits on either side of them: a semantic profile generates them, and a
@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Opportunity, Preferences
 from app.services import semantic_filter
+from app.services.location_filter import passes_location
 from app.services.query_composition import get_queries
 from app.services.search_profile import get_or_build
 from app.sources.adzuna import AdzunaSource
@@ -45,6 +46,7 @@ class ScanResult:
     new_opportunities: int = 0
     duplicates_skipped: int = 0
     low_relevance_skipped: int = 0
+    location_filtered_skipped: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -114,6 +116,9 @@ def run_scan(db: Session) -> ScanResult:
             for job, score, vector in zip(jobs, rel.scores, rel.vectors):
                 if not semantic_filter.passes(score):
                     result.low_relevance_skipped += 1
+                    continue
+                if not passes_location(job.location, prefs.locations, prefs.remote_ok):
+                    result.location_filtered_skipped += 1
                     continue
                 _ingest(db, source.name, job, cq.query, score, vector,
                         seen_urls, seen_ids, seen_content, result)

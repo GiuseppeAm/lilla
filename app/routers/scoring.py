@@ -20,5 +20,6 @@ def trigger_scoring(db: Session = Depends(get_db)) -> ScoringResultOut:
     return ScoringResultOut(
         scored=result.scored,
         skipped_low_relevance=result.skipped_low_relevance,
+        skipped_location=result.skipped_location,
         errors=result.errors,
     )

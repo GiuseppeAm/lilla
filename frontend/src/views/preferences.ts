@@ -65,6 +65,20 @@ async function save(btn: HTMLButtonElement): Promise<void> {
   }
 }
 
+function remoteToggle(p: Preferences): HTMLElement {
+  const btn = h(
+    "button",
+    { type: "button", class: "pill-toggle", "aria-pressed": String(p.remote_ok) },
+    t(p.remote_ok ? "prefs.remoteOkOn" : "prefs.remoteOkOff"),
+  ) as HTMLButtonElement;
+  btn.addEventListener("click", () => {
+    p.remote_ok = !p.remote_ok;
+    btn.setAttribute("aria-pressed", String(p.remote_ok));
+    btn.textContent = t(p.remote_ok ? "prefs.remoteOkOn" : "prefs.remoteOkOff");
+  });
+  return btn;
+}
+
 function companiesSection(companies: TargetCompany[]): HTMLElement {
   const wrap = h("div");
   const draw = () => {
@@ -150,6 +164,7 @@ function render(): void {
         h("div", { class: "eyebrow" }, t("prefs.filters")),
         h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("prefs.filtersHint")),
         field(t("prefs.locations"), tagInput(p.locations), t("prefs.locationsHint")),
+        field(t("prefs.remoteOk"), remoteToggle(p), t("prefs.remoteOkHint")),
         field(
           t("prefs.ralMin"),
           textInput(p, "ral_min", { type: "number", placeholder: "120000" }),

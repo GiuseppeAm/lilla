@@ -302,6 +302,7 @@ function lastResultSection(): HTMLElement {
       statTile(t("scan.fetched"), fetched),
       statTile(t("scan.queries"), scan.queries_run),
       statTile(t("scan.skipped"), scan.low_relevance_skipped),
+      statTile(t("scan.locationFiltered"), scan.location_filtered_skipped),
       statTile(t("scan.duplicates"), scan.duplicates_skipped),
       statTile(t("scan.newOpportunities"), scan.new_opportunities),
     ];

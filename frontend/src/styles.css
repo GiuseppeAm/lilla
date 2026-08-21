@@ -402,6 +402,14 @@ select { cursor: pointer; }
 .daypicker button:hover:not([aria-pressed="true"]) { border-color: var(--muted); color: var(--ink); }
 .daypicker button[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .schedule-time { width: auto; flex: 0 0 auto; }
+
+.pill-toggle {
+  padding: 0.55rem 1.1rem; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--muted); font-size: var(--t-sm); font-weight: 650;
+  cursor: pointer; transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+.pill-toggle:hover:not([aria-pressed="true"]) { border-color: var(--muted); color: var(--ink); }
+.pill-toggle[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .schedule-note { display: flex; gap: 0.5rem; align-items: flex-start; font-size: var(--t-sm); color: var(--muted); margin-top: 1rem; }
 
 /* ---------------- costs dashboard (dataviz) ---------------- */

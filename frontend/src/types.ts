@@ -57,6 +57,7 @@ export interface Preferences {
   job_description: string | null;
   locations: string[];
   ral_min: number | null;
+  remote_ok: boolean;
   target_companies: TargetCompany[];
 }
 
@@ -136,12 +137,14 @@ export interface ScanResultOut {
   new_opportunities: number;
   duplicates_skipped: number;
   low_relevance_skipped: number;
+  location_filtered_skipped: number;
   errors: string[];
 }
 
 export interface ScoringResultOut {
   scored: number;
   skipped_low_relevance: number;
+  skipped_location: number;
   errors: string[];
 }
 
