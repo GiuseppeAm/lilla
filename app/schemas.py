@@ -50,6 +50,9 @@ class MasterCVOut(MasterCVData):
     id: int
     source_pdf_path: str | None = None
     extraction_skipped: bool = False
+    # Set on save: the search profile follows the CV, so the UI can say so.
+    search_profile_rebuilt: bool = False
+    search_profile_edits_replaced: bool = False
 
 
 class TargetCompany(BaseModel):
@@ -66,6 +69,8 @@ class PreferencesData(BaseModel):
 
 class PreferencesOut(PreferencesData):
     id: int
+    search_profile_rebuilt: bool = False
+    search_profile_edits_replaced: bool = False
 
 
 class UsageEventOut(BaseModel):
@@ -118,7 +123,7 @@ class ScanResultOut(BaseModel):
     fetched_by_source: dict[str, int]
     new_opportunities: int
     duplicates_skipped: int
-    query_mismatch_skipped: int
+    low_relevance_skipped: int
     errors: list[str]
 
 
@@ -137,10 +142,15 @@ class OpportunityOut(BaseModel):
     predicted_fit: int | None = None
     rationale: str | None = None
     feature_breakdown: dict | None = None
+    # A score is a judgement against the search profile *as it stood that day*. Rather than
+    # invalidating older scores when the profile changes, the date is surfaced next to the
+    # reasoning so it can be read in context (user decision 2026-08-21).
+    scored_at: datetime | None = None
 
 
 class ScoringResultOut(BaseModel):
     scored: int
+    skipped_low_relevance: int
     errors: list[str]
 
 
@@ -148,3 +158,18 @@ class NotifyResultOut(BaseModel):
     sent: bool
     count: int
     errors: list[str]
+
+
+class SearchProfileData(BaseModel):
+    target_titles: list[str]
+    function_terms: list[str]
+    sector_terms: list[str]
+    exclusion_terms: list[str]
+
+
+class SearchProfileOut(SearchProfileData):
+    generated_at: datetime
+    user_edited: bool
+    stale: bool  # CV/preferences changed after this profile was generated
+    query_count: int  # titles x locations actually sent to each source
+    long_titles: list[str]  # >3 words: weak on Adzuna's AND matching, advisory only

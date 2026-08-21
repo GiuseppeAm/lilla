@@ -46,10 +46,17 @@ async function save(btn: HTMLButtonElement): Promise<void> {
   btn.replaceChildren(h("span", { class: "spin" }), t("btn.saving"));
   try {
     const res = await api.savePreferences(prefs!);
-    const { id, ...rest } = res;
+    const { id, search_profile_rebuilt, search_profile_edits_replaced, ...rest } = res;
     void id;
     prefs = rest;
     toast(t("toast.saved"));
+    if (search_profile_rebuilt) {
+      toast(
+        search_profile_edits_replaced
+          ? t("searchProfile.syncedReplaced")
+          : t("searchProfile.synced"),
+      );
+    }
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   } finally {

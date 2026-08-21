@@ -45,7 +45,13 @@ def _format_salary(job: dict) -> str | None:
 class AdzunaSource(JobSource):
     name = "adzuna"
 
-    def search(self, query: str, location: str | None, db: Session) -> list[NormalizedJob]:
+    def search(
+        self,
+        query: str,
+        location: str | None,
+        db: Session,
+        exclude: list[str] | None = None,
+    ) -> list[NormalizedJob]:
         country = _resolve_country(location)
         url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
         params = {
@@ -57,6 +63,8 @@ class AdzunaSource(JobSource):
             # in unrelated "Chief ..." titles.
             "what_and": query,
         }
+        if exclude:
+            params["what_exclude"] = " ".join(exclude)
         if location and "remote" not in location.lower():
             params["where"] = location
 

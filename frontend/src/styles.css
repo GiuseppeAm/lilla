@@ -518,6 +518,7 @@ select { cursor: pointer; }
 .opp-card[open] .opp-chevron { transform: rotate(90deg); }
 
 .opp-body { padding: 0 1.15rem 1.15rem calc(2.1rem + 1.15rem + 0.9rem); border-top: 1px solid var(--border); padding-top: 1rem; }
+.opp-scored-at { margin: 0 0 0.5rem; font-size: var(--t-xs); color: var(--faint); font-variant-numeric: tabular-nums; }
 .opp-rationale { margin: 0 0 1rem; font-size: var(--t-sm); color: var(--ink); max-width: 68ch; line-height: 1.55; }
 .opp-pending-note { font-size: var(--t-sm); color: var(--muted); margin: 0 0 1rem; }
 

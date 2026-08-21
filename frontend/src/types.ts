@@ -44,6 +44,8 @@ export interface MasterCVOut extends MasterCV {
   id: number;
   source_pdf_path: string | null;
   extraction_skipped: boolean;
+  search_profile_rebuilt: boolean;
+  search_profile_edits_replaced: boolean;
 }
 
 export interface TargetCompany {
@@ -60,6 +62,8 @@ export interface Preferences {
 
 export interface PreferencesOut extends Preferences {
   id: number;
+  search_profile_rebuilt: boolean;
+  search_profile_edits_replaced: boolean;
 }
 
 export interface UsageEvent {
@@ -123,6 +127,7 @@ export interface OpportunityOut {
   predicted_fit: number | null;
   rationale: string | null;
   feature_breakdown: OpportunityFeatureBreakdown | null;
+  scored_at: string | null;
 }
 
 export interface ScanResultOut {
@@ -130,12 +135,13 @@ export interface ScanResultOut {
   fetched_by_source: Record<string, number>;
   new_opportunities: number;
   duplicates_skipped: number;
-  query_mismatch_skipped: number;
+  low_relevance_skipped: number;
   errors: string[];
 }
 
 export interface ScoringResultOut {
   scored: number;
+  skipped_low_relevance: number;
   errors: string[];
 }
 
@@ -143,6 +149,21 @@ export interface NotifyResultOut {
   sent: boolean;
   count: number;
   errors: string[];
+}
+
+export interface SearchProfileData {
+  target_titles: string[];
+  function_terms: string[];
+  sector_terms: string[];
+  exclusion_terms: string[];
+}
+
+export interface SearchProfileOut extends SearchProfileData {
+  generated_at: string;
+  user_edited: boolean;
+  stale: boolean;
+  query_count: number;
+  long_titles: string[];
 }
 
 export const emptyCV = (): MasterCV => ({

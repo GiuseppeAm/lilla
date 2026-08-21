@@ -69,6 +69,7 @@ class ScoreOutput(BaseModel):
 @dataclass
 class ScoringResult:
     scored: int = 0
+    skipped_low_relevance: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -142,6 +143,14 @@ def run_scoring(db: Session) -> ScoringResult:
     system_prompt = _build_system_prompt(cv, prefs)
 
     for opp in unscored:
+        # Relevance is recomputed whenever the search profile changes, so an opportunity found
+        # under an older profile can fall below the bar before it's ever scored. Checking here
+        # (not only at ingest) stops us paying Sonnet for those. A null relevance predates the
+        # semantic gate entirely and is let through rather than silently dropped.
+        if opp.relevance is not None and opp.relevance < settings.relevance_threshold:
+            result.skipped_low_relevance += 1
+            continue
+
         try:
             output = _score_one(opp, system_prompt, db)
         except Exception as e:

@@ -24,6 +24,16 @@ class Settings(BaseSettings):
     jooble_api_key: str | None = None
     jsearch_api_key: str | None = None
 
+    # Sourcing / semantic relevance
+    # Threshold calibrated 2026-08-20 on 121 already-scored opportunities: fit>=3 scored
+    # >=0.569, fit=1 averaged 0.269. Set deliberately below the measured optimum (~0.51) —
+    # only 4 positive examples exist so far, so err toward paying to score a borderline item
+    # rather than dropping a good one. Tighten as the labelled set grows.
+    relevance_threshold: float = 0.45
+    # Caps titles x locations per scan. JSearch's free tier is the binding constraint
+    # (200 requests/month), so this is the knob to turn if scans get more frequent.
+    max_queries_per_scan: int = 24
+
     # Notifications (Phase 4)
     gmail_client_id: str | None = None
     gmail_client_secret: str | None = None

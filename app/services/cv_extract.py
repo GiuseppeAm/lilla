@@ -25,6 +25,10 @@ Completeness (extract everything, drop nothing):
 - Capture EVERY work experience the CV lists, in the same order (usually most
   recent first). Do not merge two roles into one, and do not skip the first or
   last entry. Each role's bullet points become its highlights, one per entry.
+- Each experience has separate `company` and `location` fields. When the CV states
+  them together on one line (e.g. "Acme Corp, Paris, France"), split them: `company`
+  gets only the employer name, `location` gets only the place. Never leave the
+  location text duplicated inside `company`.
 - Capture ALL skills wherever they appear, whether in a dedicated skills section
   or mentioned within experience descriptions. List each as a separate entry;
   do not lump several skills into one string.

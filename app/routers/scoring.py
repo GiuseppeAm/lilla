@@ -17,4 +17,8 @@ def trigger_scoring(db: Session = Depends(get_db)) -> ScoringResultOut:
         result = run_scoring(db)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return ScoringResultOut(scored=result.scored, errors=result.errors)
+    return ScoringResultOut(
+        scored=result.scored,
+        skipped_low_relevance=result.skipped_low_relevance,
+        errors=result.errors,
+    )

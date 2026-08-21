@@ -11,7 +11,13 @@ from app.sources.base import JobSource, NormalizedJob
 class JoobleSource(JobSource):
     name = "jooble"
 
-    def search(self, query: str, location: str | None, db: Session) -> list[NormalizedJob]:
+    def search(
+        self,
+        query: str,
+        location: str | None,
+        db: Session,
+        exclude: list[str] | None = None,  # Jooble's API has no exclusion parameter
+    ) -> list[NormalizedJob]:
         url = f"https://jooble.org/api/{settings.jooble_api_key}"
         body = {"keywords": query, "location": location or ""}
 

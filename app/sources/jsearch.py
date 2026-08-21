@@ -27,7 +27,13 @@ def _format_salary(job: dict) -> str | None:
 class JSearchSource(JobSource):
     name = "jsearch"
 
-    def search(self, query: str, location: str | None, db: Session) -> list[NormalizedJob]:
+    def search(
+        self,
+        query: str,
+        location: str | None,
+        db: Session,
+        exclude: list[str] | None = None,  # JSearch's API has no exclusion parameter
+    ) -> list[NormalizedJob]:
         url = "https://jsearch.p.rapidapi.com/search-v2"
         headers = {
             "X-RapidAPI-Key": settings.jsearch_api_key,

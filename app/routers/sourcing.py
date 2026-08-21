@@ -27,7 +27,7 @@ def trigger_scan(db: Session = Depends(get_db)) -> ScanResultOut:
         fetched_by_source=result.fetched_by_source,
         new_opportunities=result.new_opportunities,
         duplicates_skipped=result.duplicates_skipped,
-        query_mismatch_skipped=result.query_mismatch_skipped,
+        low_relevance_skipped=result.low_relevance_skipped,
         errors=result.errors,
     )
 
@@ -48,5 +48,6 @@ def list_opportunities(db: Session = Depends(get_db)) -> list[OpportunityOut]:
             item.predicted_fit = score.predicted_fit
             item.rationale = score.rationale
             item.feature_breakdown = score.feature_breakdown
+            item.scored_at = score.created_at
         out.append(item)
     return out

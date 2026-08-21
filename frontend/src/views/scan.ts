@@ -1,11 +1,18 @@
 import { api } from "../api";
-import { clear, field, h, toast } from "../dom";
+import { clear, field, h, tagInput, toast } from "../dom";
 import { t } from "../i18n";
-import type { NotifyResultOut, ScanResultOut, ScheduleData, ScoringResultOut } from "../types";
+import type {
+  NotifyResultOut,
+  ScanResultOut,
+  ScheduleData,
+  ScoringResultOut,
+  SearchProfileOut,
+} from "../types";
 
 type LastResult = { scan: ScanResultOut; score: ScoringResultOut | null; notify: NotifyResultOut | null } | null;
 
 let schedule: ScheduleData | null = null;
+let searchProfile: SearchProfileOut | null = null;
 let loaded = false;
 let running = false;
 let lastResult: LastResult = null;
@@ -24,7 +31,10 @@ export function scanView(): HTMLElement {
 
 async function load(): Promise<void> {
   try {
-    schedule = await api.getSchedule();
+    [schedule, searchProfile] = await Promise.all([
+      api.getSchedule(),
+      api.getSearchProfile(),
+    ]);
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   } finally {
@@ -108,6 +118,108 @@ function scheduleSection(sched: ScheduleData): HTMLElement {
   );
 }
 
+async function saveProfile(draft: SearchProfileOut, btn: HTMLButtonElement): Promise<void> {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.replaceChildren(h("span", { class: "spin" }), t("btn.saving"));
+  try {
+    searchProfile = await api.saveSearchProfile({
+      target_titles: draft.target_titles,
+      function_terms: draft.function_terms,
+      sector_terms: draft.sector_terms,
+      exclusion_terms: draft.exclusion_terms,
+    });
+    toast(t("toast.saved"));
+    render();
+  } catch (e) {
+    toast(`${t("toast.error")}: ${(e as Error).message}`, true);
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+async function rebuildProfile(btn: HTMLButtonElement): Promise<void> {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.replaceChildren(h("span", { class: "spin" }), t("profile.rebuilding"));
+  try {
+    searchProfile = await api.rebuildSearchProfile();
+    toast(t("searchProfile.rebuilt"));
+    render();
+  } catch (e) {
+    toast(`${t("toast.error")}: ${(e as Error).message}`, true);
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function searchProfileSection(): HTMLElement {
+  const panel = h("div", { class: "panel" });
+  panel.append(
+    h("div", { class: "eyebrow" }, t("searchProfile.title")),
+    h("p", { class: "hint", style: "margin:-0.3rem 0 1.1rem" }, t("searchProfile.sub")),
+  );
+
+  if (!searchProfile) {
+    const genBtn = h("button", { class: "btn btn-primary", type: "button" }, t("searchProfile.generate"));
+    genBtn.addEventListener("click", () => void rebuildProfile(genBtn as HTMLButtonElement));
+    panel.append(
+      h("div", { class: "empty", style: "padding-top:0" },
+        h("p", {}, t("searchProfile.empty")),
+        h("div", { style: "margin-top:1rem" }, genBtn)),
+    );
+    return h("section", { class: "section" }, panel);
+  }
+
+  // tagInput mutates in place, so edit a copy and only persist on save.
+  const draft: SearchProfileOut = {
+    ...searchProfile,
+    target_titles: [...searchProfile.target_titles],
+    function_terms: [...searchProfile.function_terms],
+    sector_terms: [...searchProfile.sector_terms],
+    exclusion_terms: [...searchProfile.exclusion_terms],
+  };
+
+  if (searchProfile.stale) {
+    panel.append(h("div", { class: "notice notice-warn" }, t("searchProfile.stale")));
+  }
+  if (searchProfile.long_titles.length) {
+    panel.append(
+      h("div", { class: "notice notice-warn" },
+        t("searchProfile.longTitles").replace("{titles}", searchProfile.long_titles.join(", "))),
+    );
+  }
+
+  panel.append(
+    field(t("searchProfile.titles"), tagInput(draft.target_titles), t("searchProfile.titlesHint")),
+    field(t("searchProfile.exclusions"), tagInput(draft.exclusion_terms), t("searchProfile.exclusionsHint")),
+    field(t("searchProfile.functions"), tagInput(draft.function_terms), t("searchProfile.functionsHint")),
+    field(t("searchProfile.sectors"), tagInput(draft.sector_terms), t("searchProfile.sectorsHint")),
+  );
+
+  const saveBtn = h("button", { class: "btn btn-primary", type: "button" }, t("btn.save"));
+  saveBtn.addEventListener("click", () => void saveProfile(draft, saveBtn as HTMLButtonElement));
+  const rebuildBtn = h("button", { class: "btn btn-secondary", type: "button" }, t("searchProfile.regenerate"));
+  rebuildBtn.addEventListener("click", () => void rebuildProfile(rebuildBtn as HTMLButtonElement));
+
+  const updated = new Date(searchProfile.generated_at).toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  panel.append(
+    h("div", { class: "actions" },
+      saveBtn,
+      rebuildBtn,
+      h("span", { class: "hint" },
+        `${t("searchProfile.updatedOn").replace("{date}", updated)} · ` +
+        t("searchProfile.queryCount").replace("{n}", String(searchProfile.query_count))),
+    ),
+  );
+
+  return h("section", { class: "section" }, panel);
+}
+
 function setRunning(v: boolean, btn: HTMLButtonElement): void {
   running = v;
   btn.disabled = v;
@@ -189,7 +301,7 @@ function lastResultSection(): HTMLElement {
     const tiles = [
       statTile(t("scan.fetched"), fetched),
       statTile(t("scan.queries"), scan.queries_run),
-      statTile(t("scan.skipped"), scan.query_mismatch_skipped),
+      statTile(t("scan.skipped"), scan.low_relevance_skipped),
       statTile(t("scan.duplicates"), scan.duplicates_skipped),
       statTile(t("scan.newOpportunities"), scan.new_opportunities),
     ];
@@ -226,6 +338,7 @@ function render(): void {
     ),
   );
 
+  content.append(searchProfileSection());
   if (schedule) content.append(scheduleSection(schedule));
   content.append(actionsSection());
   content.append(lastResultSection());

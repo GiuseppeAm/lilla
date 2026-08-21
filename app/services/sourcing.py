@@ -1,36 +1,33 @@
-"""Sourcing orchestrator (Phase 2): derive search queries, call every JobSource,
-normalize, dedup across sources, and persist new Opportunity rows.
+"""Sourcing orchestrator (Phase 2): compose queries, call every JobSource, normalize,
+dedup, gate on semantic relevance, and persist new Opportunity rows.
 
-Cross-source dedup: JSearch's `apply_options` lists the same job's listings across
-publishers. We register those as alias URLs before processing Adzuna/Jooble, so a
-job JSearch already surfaced isn't stored a second time under a different source.
+Pipeline shape (reworked 2026-08-20, see PROJECT.md):
 
-Content dedup (title+company+location): URL/external_id dedup isn't enough — a source
-can re-index the same real posting under a fresh ID/URL weeks later (observed live:
-JSearch re-surfaced an identical "Talentus Global" listing over a month after the first
-scan, with both a new external_id and a new URL). Deliberately keyed on all three fields
-(not just title+company): some agencies broadcast one identical title across many real,
-distinct openings in different cities (observed: the same "TEMPORARY CHIEF FINANCIAL
-OFFICER" template posted once per Italian province by one staffing agency) — those are
-genuine separate opportunities and must not be merged just because the title repeats.
+    SearchProfile (semantic, cached)  ->  query composition (deterministic)
+      ->  sources  ->  dedup  ->  semantic relevance gate  ->  Opportunity
 
-Query-word-overlap filter: none of the three sources' own APIs reliably enforce strict
-keyword matching (Adzuna's `what_and` does, but Jooble/JSearch expose no equivalent), so
-every job is checked here, uniformly, against the same dynamically-derived query that
-fetched it (no hardcoded vocabulary) — every significant query word must appear in the
-job's title+description before it's stored. Zero-cost (no LLM call), applied before the
-Haiku semantic pre-filter in services/scoring.py.
+Keyword strings survive only as the *transport* the source APIs demand — they accept nothing
+else. The intelligence sits on either side of them: a semantic profile generates them, and a
+semantic gate judges what comes back.
+
+**Dedup** runs on three keys, each catching a case the others miss:
+  - normalized URL, plus JSearch's `apply_options` alias URLs (same job across publishers)
+  - (source, external_id)
+  - title+company+location, for when a source re-indexes the same posting under a fresh id.
+    Location is part of the key on purpose: one agency posting an identical title across nine
+    Italian provinces is nine real openings, not one duplicate.
 """
 
-import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import MasterCV, Opportunity, Preferences
-from app.services.query_derivation import derive_search_queries
+from app.models import Opportunity, Preferences
+from app.services import semantic_filter
+from app.services.query_composition import get_queries
+from app.services.search_profile import get_or_build
 from app.sources.adzuna import AdzunaSource
 from app.sources.base import JobSource, NormalizedJob
 from app.sources.jooble import JoobleSource
@@ -47,7 +44,7 @@ class ScanResult:
     fetched_by_source: dict = field(default_factory=dict)
     new_opportunities: int = 0
     duplicates_skipped: int = 0
-    query_mismatch_skipped: int = 0
+    low_relevance_skipped: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -63,28 +60,15 @@ def _content_key(title: str, company: str | None, location: str | None) -> tuple
     return (title.strip().lower(), (company or "").strip().lower(), (location or "").strip().lower())
 
 
-_STOPWORDS = {"of", "for", "and", "the", "a", "an", "to", "in", "at", "on", "&"}
-
-
-def _significant_words(query: str) -> set[str]:
-    words = re.findall(r"\w+", query.lower())
-    return {w for w in words if w not in _STOPWORDS}
-
-
-def _matches_query(job: NormalizedJob, query_words: set[str]) -> bool:
-    if not query_words:
-        return True
-    text = f"{job.title} {job.description or ''}"
-    return all(re.search(rf"\b{re.escape(w)}\b", text, re.IGNORECASE) for w in query_words)
-
-
 def run_scan(db: Session) -> ScanResult:
-    cv = db.get(MasterCV, 1)
     prefs = db.get(Preferences, 1)
-    if cv is None or prefs is None:
+    if prefs is None:
         raise ValueError("Upload a CV and set Preferences before scanning.")
 
-    result = ScanResult()
+    profile = get_or_build(db)
+    queries = get_queries(db)
+
+    result = ScanResult(queries_run=len(queries))
     seen_urls: set[str] = set()
     seen_ids: set[tuple[str, str]] = set()
     seen_content: set[tuple[str, str, str]] = set()
@@ -104,26 +88,35 @@ def run_scan(db: Session) -> ScanResult:
             seen_urls.add(norm)
         seen_content.add(_content_key(title, company, location))
 
-    queries = derive_search_queries(cv, prefs, db)
-    result.queries_run = len(queries)
+    relevance_warned = False
 
-    for dq in queries:
-        query_words = _significant_words(dq.query)
+    for cq in queries:
         for source in SOURCES:
             try:
-                jobs = source.search(dq.query, dq.location, db)
+                jobs = source.search(cq.query, cq.location, db, exclude=profile.exclusion_terms)
             except Exception as e:
-                result.errors.append(f"{source.name} ({dq.query!r}): {e}")
+                result.errors.append(f"{source.name} ({cq.query!r}): {e}")
                 continue
 
             result.fetched_by_source[source.name] = (
                 result.fetched_by_source.get(source.name, 0) + len(jobs)
             )
-            for job in jobs:
-                if not _matches_query(job, query_words):
-                    result.query_mismatch_skipped += 1
+            if not jobs:
+                continue
+
+            # Embedded in one batch per source call: the model is far more efficient per
+            # title this way than called once per job.
+            rel = semantic_filter.score_titles(profile, [j.title for j in jobs])
+            if rel.failed_open and not relevance_warned:
+                result.errors.append(rel.error)
+                relevance_warned = True
+
+            for job, score, vector in zip(jobs, rel.scores, rel.vectors):
+                if not semantic_filter.passes(score):
+                    result.low_relevance_skipped += 1
                     continue
-                _ingest(db, source.name, job, seen_urls, seen_ids, seen_content, result)
+                _ingest(db, source.name, job, cq.query, score, vector,
+                        seen_urls, seen_ids, seen_content, result)
 
     db.commit()
     return result
@@ -133,6 +126,9 @@ def _ingest(
     db: Session,
     source_name: str,
     job: NormalizedJob,
+    matched_query: str,
+    relevance: float,
+    vector: list[float] | None,
     seen_urls: set[str],
     seen_ids: set[tuple[str, str]],
     seen_content: set[tuple[str, str, str]],
@@ -169,6 +165,9 @@ def _ingest(
             salary=job.salary,
             url=job.url,
             normalized_fields=job.normalized_fields,
+            embedding=vector,
+            relevance=relevance,
+            matched_query=matched_query,
         )
     )
     seen_urls.update(all_urls)

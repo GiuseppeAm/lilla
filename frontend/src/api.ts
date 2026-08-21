@@ -9,6 +9,8 @@ import type {
   ScanResultOut,
   ScheduleData,
   ScoringResultOut,
+  SearchProfileData,
+  SearchProfileOut,
   UsageSummary,
 } from "./types";
 
@@ -106,5 +108,25 @@ export const api = {
 
   async runNotify(): Promise<NotifyResultOut> {
     return json<NotifyResultOut>(await fetch("/api/notify/run", { method: "POST" }));
+  },
+
+  async getSearchProfile(): Promise<SearchProfileOut | null> {
+    return json<SearchProfileOut | null>(await fetch("/api/search-profile"));
+  },
+
+  async saveSearchProfile(p: SearchProfileData): Promise<SearchProfileOut> {
+    return json<SearchProfileOut>(
+      await fetch("/api/search-profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p),
+      }),
+    );
+  },
+
+  async rebuildSearchProfile(): Promise<SearchProfileOut> {
+    return json<SearchProfileOut>(
+      await fetch("/api/search-profile/rebuild", { method: "POST" }),
+    );
   },
 };

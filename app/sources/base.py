@@ -29,8 +29,18 @@ class JobSource(ABC):
     name: str
 
     @abstractmethod
-    def search(self, query: str, location: str | None, db: Session) -> list[NormalizedJob]:
+    def search(
+        self,
+        query: str,
+        location: str | None,
+        db: Session,
+        exclude: list[str] | None = None,
+    ) -> list[NormalizedJob]:
         """Search for jobs matching `query` (+ optional `location`).
+
+        `exclude` holds profile-derived terms marking clearly wrong-level postings. It's a
+        best-effort hint: connectors whose API has no exclusion parameter ignore it, and the
+        semantic filter catches those cases downstream anyway.
 
         Must record its own API-call cost via services.usage.record_usage before
         returning, even on zero-cost (non-LLM) calls, so the Costi dashboard sees

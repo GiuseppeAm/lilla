@@ -13,13 +13,19 @@ from app.db import get_db
 from app.models import MasterCV, Preferences
 from app.schemas import MasterCVData, MasterCVOut, PreferencesData, PreferencesOut
 from app.services.cv_extract import extract_text, structure_cv
+from app.services.search_profile import sync_after_profile_change
 
 router = APIRouter()
 
 _CV_FIELDS = ("summary", "skills", "achievements")  # simple scalar/list passthrough
 
 
-def _row_to_master_out(row: MasterCV, extraction_skipped: bool = False) -> MasterCVOut:
+def _row_to_master_out(
+    row: MasterCV,
+    extraction_skipped: bool = False,
+    search_profile_rebuilt: bool = False,
+    search_profile_edits_replaced: bool = False,
+) -> MasterCVOut:
     return MasterCVOut(
         id=row.id,
         contact=row.contact or {},
@@ -31,6 +37,8 @@ def _row_to_master_out(row: MasterCV, extraction_skipped: bool = False) -> Maste
         languages=row.languages or [],
         source_pdf_path=row.source_pdf_path,
         extraction_skipped=extraction_skipped,
+        search_profile_rebuilt=search_profile_rebuilt,
+        search_profile_edits_replaced=search_profile_edits_replaced,
     )
 
 
@@ -71,7 +79,9 @@ async def upload_cv(file: UploadFile, db: Session = Depends(get_db)) -> MasterCV
     row.source_pdf_path = str(pdf_path)
     db.merge(row)
     db.commit()
-    return _row_to_master_out(db.get(MasterCV, 1), extraction_skipped)
+
+    rebuilt, replaced = sync_after_profile_change(db)
+    return _row_to_master_out(db.get(MasterCV, 1), extraction_skipped, rebuilt, replaced)
 
 
 @router.get("/cv", response_model=MasterCVOut)
@@ -88,7 +98,9 @@ def update_cv(data: MasterCVData, db: Session = Depends(get_db)) -> MasterCVOut:
     _apply_cv_data(row, data)
     db.merge(row)
     db.commit()
-    return _row_to_master_out(db.get(MasterCV, 1))
+
+    rebuilt, replaced = sync_after_profile_change(db)
+    return _row_to_master_out(db.get(MasterCV, 1), False, rebuilt, replaced)
 
 
 @router.get("/preferences", response_model=PreferencesOut)
@@ -106,4 +118,11 @@ def update_preferences(data: PreferencesData, db: Session = Depends(get_db)) -> 
         setattr(row, k, v)
     db.merge(row)
     db.commit()
-    return PreferencesOut(id=1, **data.model_dump())
+
+    rebuilt, replaced = sync_after_profile_change(db)
+    return PreferencesOut(
+        id=1,
+        **data.model_dump(),
+        search_profile_rebuilt=rebuilt,
+        search_profile_edits_replaced=replaced,
+    )

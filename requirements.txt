@@ -13,8 +13,10 @@ httpx>=0.27                   # Phase 2 — source API clients
 
 google-api-python-client>=2.100  # Phase 4 — Gmail API
 google-auth-oauthlib>=1.2        # Phase 4 — Gmail OAuth
+fastembed>=0.8                   # semantic relevance — local embeddings via ONNX
+                                 # (chosen over sentence-transformers/torch: same model,
+                                 #  ~200MB of deps instead of ~1GB, keeps Railway viable)
 
 # Added in later phases (kept here as a roadmap, install when the phase lands):
-# sentence-transformers      # Phase 3 — local embeddings
 # apscheduler>=3.10          # Phase 7 — daily scheduler
 # weasyprint                 # Phase 5 — tailored CV render

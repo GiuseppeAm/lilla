@@ -94,6 +94,13 @@ async function upload(file: File): Promise<void> {
     sourcePath = res.source_pdf_path;
     updateIdentity();
     render();
+    if (res.search_profile_rebuilt) {
+      toast(
+        res.search_profile_edits_replaced
+          ? t("searchProfile.syncedReplaced")
+          : t("searchProfile.synced"),
+      );
+    }
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
     render();
@@ -304,6 +311,13 @@ async function save(btn: HTMLButtonElement): Promise<void> {
     cv = stripMeta(res);
     updateIdentity();
     toast(t("toast.saved"));
+    if (res.search_profile_rebuilt) {
+      toast(
+        res.search_profile_edits_replaced
+          ? t("searchProfile.syncedReplaced")
+          : t("searchProfile.synced"),
+      );
+    }
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   } finally {

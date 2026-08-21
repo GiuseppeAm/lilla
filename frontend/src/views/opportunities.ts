@@ -199,6 +199,12 @@ function opportunityCard(opp: OpportunityOut): HTMLElement {
       ? h(
           "div",
           { class: "opp-body" },
+          // The judgement is relative to the search profile of that day, so it's dated:
+          // an older score isn't wrong, it just answered an older version of the question.
+          opp.scored_at
+            ? h("p", { class: "opp-scored-at" },
+                t("opportunities.scoredOn").replace("{date}", fmtDate(opp.scored_at)))
+            : null,
           h("p", { class: "opp-rationale" }, opp.rationale ?? ""),
           h(
             "div",

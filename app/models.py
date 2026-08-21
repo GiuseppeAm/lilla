@@ -64,6 +64,40 @@ class Preferences(Base):
     )
 
 
+class SearchProfile(Base):
+    """The semantic reading of MasterCV + Preferences that drives sourcing. Single-row (id=1).
+
+    Replaces the old per-scan "compress everything into 3 query strings" step: that threw the
+    analysis away every run, produced non-deterministic queries, and (measured 2026-08-20) left
+    2 of 3 queries structurally unable to match anything. Here the analysis is done rarely,
+    persisted, and inspectable; query strings are then composed from it deterministically.
+
+    Each field feeds a different layer, deliberately:
+      target_titles   -> the actual search queries (short, title-shaped, survive AND matching)
+      exclusion_terms -> Adzuna's `what_exclude` param (free precision, no LLM cost)
+      sector_terms    -> NOT put in queries (they starve keyword AND matching); context only
+      profile_text    -> the text embedded for the semantic relevance gate
+    """
+
+    __tablename__ = "search_profile"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    target_titles: Mapped[list] = mapped_column(JSON, default=list)
+    function_terms: Mapped[list] = mapped_column(JSON, default=list)
+    sector_terms: Mapped[list] = mapped_column(JSON, default=list)
+    exclusion_terms: Mapped[list] = mapped_column(JSON, default=list)
+    profile_text: Mapped[str | None] = mapped_column(Text)
+    profile_embedding: Mapped[list | None] = mapped_column(JSON)
+    embedding_model: Mapped[str | None] = mapped_column(String(128))
+    # Set once the user hand-edits the profile. Suspends the automatic rebuild-on-stale-CV
+    # behaviour: silently regenerating would wipe their edits. They're told it's out of date
+    # and choose when to regenerate (PRODUCT.md: the human always has the final say).
+    user_edited: Mapped[bool] = mapped_column(default=False)
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now
+    )
+
+
 class Source(Base):
     """A registered JobSource connector and its runtime state."""
 
@@ -93,6 +127,8 @@ class Opportunity(Base):
     url: Mapped[str | None] = mapped_column(String(1024))
     normalized_fields: Mapped[dict] = mapped_column(JSON, default=dict)
     embedding: Mapped[list | None] = mapped_column(JSON)  # stored vector for cosine match
+    relevance: Mapped[float | None] = mapped_column(Float)  # cosine vs SearchProfile, at ingest
+    matched_query: Mapped[str | None] = mapped_column(String(256))  # which query surfaced it
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
