@@ -6,9 +6,16 @@ import { preferencesView } from "./views/preferences";
 import { opportunitiesView } from "./views/opportunities";
 import { scanView } from "./views/scan";
 import { costsView } from "./views/costs";
+import { applicationView } from "./views/application";
 
-type ViewId = "profile" | "preferences" | "scan" | "opportunities" | "costs";
+type ViewId = "profile" | "preferences" | "scan" | "opportunities" | "costs" | "application";
 let current: ViewId = "profile";
+
+/** Not in the sidebar — reached only via the Apply button on an Opportunità card. */
+export function goTo(view: ViewId): void {
+  current = view;
+  render();
+}
 
 const root = document.querySelector<HTMLDivElement>("#app")!;
 
@@ -121,6 +128,7 @@ const VIEWS: Record<ViewId, () => HTMLElement> = {
   scan: scanView,
   opportunities: opportunitiesView,
   costs: costsView,
+  application: applicationView,
 };
 const CRUMB_KEY: Record<ViewId, string> = {
   profile: "nav.profile",
@@ -128,6 +136,7 @@ const CRUMB_KEY: Record<ViewId, string> = {
   scan: "nav.scan",
   opportunities: "nav.opportunities",
   costs: "nav.costs",
+  application: "nav.application",
 };
 
 function render(): void {

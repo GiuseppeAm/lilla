@@ -1,4 +1,5 @@
 import type {
+  ApplicationOut,
   BudgetData,
   MasterCV,
   MasterCVOut,
@@ -127,6 +128,52 @@ export const api = {
   async rebuildSearchProfile(): Promise<SearchProfileOut> {
     return json<SearchProfileOut>(
       await fetch("/api/search-profile/rebuild", { method: "POST" }),
+    );
+  },
+
+  async getApplication(opportunityId: number): Promise<ApplicationOut | null> {
+    return json<ApplicationOut | null>(
+      await fetch(`/api/opportunities/${opportunityId}/application`),
+    );
+  },
+
+  async createApplication(opportunityId: number): Promise<ApplicationOut> {
+    return json<ApplicationOut>(
+      await fetch(`/api/opportunities/${opportunityId}/application`, { method: "POST" }),
+    );
+  },
+
+  async regenerateSummary(opportunityId: number): Promise<ApplicationOut> {
+    return json<ApplicationOut>(
+      await fetch(`/api/opportunities/${opportunityId}/application/regenerate/summary`, {
+        method: "POST",
+      }),
+    );
+  },
+
+  async regenerateExperience(opportunityId: number, index: number): Promise<ApplicationOut> {
+    return json<ApplicationOut>(
+      await fetch(`/api/opportunities/${opportunityId}/application/regenerate/experience`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ index }),
+      }),
+    );
+  },
+
+  async regenerateSkills(opportunityId: number): Promise<ApplicationOut> {
+    return json<ApplicationOut>(
+      await fetch(`/api/opportunities/${opportunityId}/application/regenerate/skills`, {
+        method: "POST",
+      }),
+    );
+  },
+
+  async regenerateCoverLetter(opportunityId: number): Promise<ApplicationOut> {
+    return json<ApplicationOut>(
+      await fetch(`/api/opportunities/${opportunityId}/application/regenerate/cover-letter`, {
+        method: "POST",
+      }),
     );
   },
 };

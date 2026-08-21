@@ -160,6 +160,21 @@ class NotifyResultOut(BaseModel):
     errors: list[str]
 
 
+class TailoredExperienceOut(BaseModel):
+    highlights: list[str]
+
+
+class ApplicationOut(BaseModel):
+    opportunity_id: int
+    tailored_summary: str | None
+    tailored_experiences: list[TailoredExperienceOut]
+    tailored_skills: list[str]
+    cover_letter: str | None
+    gaps_flagged: list[str]
+    status: str
+    updated_at: datetime
+
+
 class SearchProfileData(BaseModel):
     target_titles: list[str]
     function_terms: list[str]

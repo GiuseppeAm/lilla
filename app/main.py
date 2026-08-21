@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.db import init_db
 from app.routers import (
+    application_prep,
     notify,
     profile,
     schedule,
@@ -38,6 +39,7 @@ app.include_router(sourcing.router, prefix="/api", tags=["sourcing"])
 app.include_router(scoring.router, prefix="/api", tags=["scoring"])
 app.include_router(notify.router, prefix="/api", tags=["notify"])
 app.include_router(search_profile.router, prefix="/api", tags=["search-profile"])
+app.include_router(application_prep.router, prefix="/api", tags=["application"])
 
 # Serve the built frontend at / (after API routes, so they take priority).
 # In dev, run the Vite dev server instead (it proxies /api to this server).

@@ -19,4 +19,3 @@ fastembed>=0.8                   # semantic relevance — local embeddings via O
 
 # Added in later phases (kept here as a roadmap, install when the phase lands):
 # apscheduler>=3.10          # Phase 7 — daily scheduler
-# weasyprint                 # Phase 5 — tailored CV render

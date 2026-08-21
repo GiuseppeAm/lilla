@@ -1,11 +1,17 @@
-import { api } from "../api";
 import { clear, field, h } from "../dom";
 import { t } from "../i18n";
+import { api } from "../api";
+import { goTo } from "../main";
+import { setApplicationTarget } from "./application";
 import type { OpportunityOut } from "../types";
 
 type ScoreFilter = "1" | "2" | "3" | "4" | "5" | "pending";
 
 const SCORE_LEVELS: ScoreFilter[] = ["5", "4", "3", "2", "1"];
+
+export function getCachedOpportunity(id: number): OpportunityOut | undefined {
+  return opportunities?.find((o) => o.id === id);
+}
 
 let opportunities: OpportunityOut[] | null = null;
 let loaded = false;
@@ -182,9 +188,15 @@ function passesFilters(opp: OpportunityOut): boolean {
 function opportunityCard(opp: OpportunityOut): HTMLElement {
   const applyBtn = h(
     "button",
-    { class: "btn btn-secondary btn-with-badge", type: "button", disabled: true, title: t("opportunities.applyHint") },
+    {
+      class: "btn btn-secondary",
+      type: "button",
+      onclick: () => {
+        setApplicationTarget(opp.id);
+        goTo("application");
+      },
+    },
     t("opportunities.apply"),
-    h("span", { class: "badge-soon" }, t("nav.soon")),
   );
 
   const footer = h(

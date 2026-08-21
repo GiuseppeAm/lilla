@@ -177,7 +177,14 @@ class Rating(Base):
 
 
 class Application(Base):
-    """A staged application. Never auto-submitted (guardrail #2)."""
+    """A staged application. Never auto-submitted (guardrail #2).
+
+    Text, not files (2026-08-21 design call): the user copies each section into their own
+    CV document by hand rather than LillA generating a PDF that tries to replicate that
+    document's layout — sidesteps a real, previously-unverified risk (matching an arbitrary
+    CV's fonts/margins/spacing programmatically) in favor of pure content generation, which
+    is what the model is actually good at.
+    """
 
     __tablename__ = "applications"
 
@@ -185,8 +192,13 @@ class Application(Base):
     opportunity_id: Mapped[int] = mapped_column(
         ForeignKey("opportunities.id", ondelete="CASCADE"), unique=True
     )
-    tailored_cv_path: Mapped[str | None] = mapped_column(String(512))
-    cover_letter_path: Mapped[str | None] = mapped_column(String(512))
+    tailored_summary: Mapped[str | None] = mapped_column(Text)
+    # One entry per MasterCV.experiences item, same order, keyed by position (personal-scale
+    # JSON convention — see module docstring): [{"highlights": [...]}, ...]. `company`/`role`/
+    # dates aren't repeated here; they're facts, already correct, and never tailored.
+    tailored_experiences: Mapped[list] = mapped_column(JSON, default=list)
+    tailored_skills: Mapped[list] = mapped_column(JSON, default=list)
+    cover_letter: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(32), default="draft")
     # draft | ready_for_review | approved | archived
     gaps_flagged: Mapped[list] = mapped_column(JSON, default=list)

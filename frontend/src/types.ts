@@ -166,6 +166,21 @@ export interface SearchProfileOut extends SearchProfileData {
   long_titles: string[];
 }
 
+export interface TailoredExperienceOut {
+  highlights: string[];
+}
+
+export interface ApplicationOut {
+  opportunity_id: number;
+  tailored_summary: string | null;
+  tailored_experiences: TailoredExperienceOut[];
+  tailored_skills: string[];
+  cover_letter: string | null;
+  gaps_flagged: string[];
+  status: string;
+  updated_at: string;
+}
+
 export const emptyCV = (): MasterCV => ({
   contact: { name: null, email: null, phone: null, location: null, links: [] },
   summary: null,
