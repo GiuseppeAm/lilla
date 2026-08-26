@@ -60,7 +60,8 @@ class Preferences(Base):
     locations: Mapped[list] = mapped_column(JSON, default=list)
     ral_min: Mapped[int | None] = mapped_column(Integer)
     remote_ok: Mapped[bool] = mapped_column(Boolean, default=False)  # include full-remote postings
-    target_companies: Mapped[list] = mapped_column(JSON, default=list)  # [{name, url}, ...]
+    # [{name, url, ats_provider, board_token}, ...] — the last two resolved at save-time
+    target_companies: Mapped[list] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )

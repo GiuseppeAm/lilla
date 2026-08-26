@@ -58,6 +58,10 @@ class MasterCVOut(MasterCVData):
 class TargetCompany(BaseModel):
     name: str
     url: str
+    # Resolved at save-time (see services/ats_resolver.py) — None means no supported ATS was
+    # detected, surfaced honestly in the UI rather than silently falling back to scraping.
+    ats_provider: str | None = None
+    board_token: str | None = None
 
 
 class PreferencesData(BaseModel):
@@ -126,6 +130,7 @@ class ScanResultOut(BaseModel):
     duplicates_skipped: int
     low_relevance_skipped: int
     location_filtered_skipped: int
+    ats_companies_checked: int
     errors: list[str]
 
 

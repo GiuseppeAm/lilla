@@ -51,6 +51,8 @@ export interface MasterCVOut extends MasterCV {
 export interface TargetCompany {
   name: string;
   url: string;
+  ats_provider: string | null;
+  board_token: string | null;
 }
 
 export interface Preferences {
@@ -138,6 +140,7 @@ export interface ScanResultOut {
   duplicates_skipped: number;
   low_relevance_skipped: number;
   location_filtered_skipped: number;
+  ats_companies_checked: number;
   errors: string[];
 }
 

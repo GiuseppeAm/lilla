@@ -276,6 +276,12 @@ button, input, textarea, select { font-family: inherit; font-size: inherit; colo
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.05rem; }
 @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
 
+.ats-badge {
+  display: inline-flex; align-items: center; margin-top: 0.4rem; padding: 0.2rem 0.6rem;
+  border-radius: 999px; font-size: var(--t-xs); font-weight: 650;
+  background: var(--status-good-track); color: var(--status-good);
+}
+
 input[type="text"], input[type="email"], input[type="tel"], input[type="number"],
 input[type="date"], input[type="time"], textarea, select {
   width: 100%; background: var(--ground); border: 1px solid var(--border-strong);

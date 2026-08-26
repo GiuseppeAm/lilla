@@ -10,6 +10,13 @@ Keyword strings survive only as the *transport* the source APIs demand — they 
 else. The intelligence sits on either side of them: a semantic profile generates them, and a
 semantic gate judges what comes back.
 
+**Two independent channels feed the same gate+dedup+ingest pipeline** (added 2026-08-21, see
+PROJECT.md → Sourcing research → Target-company career pages): the aggregator loop above is
+*discovery* (query x location cross product against Adzuna/Jooble/JSearch); the ATS loop below is
+*targeted surveillance* of the user's own watch-list (`Preferences.target_companies`), one fetch
+per company regardless of the query/location composition. Additive, not a replacement for either
+gate — a watched company's postings still have to clear relevance and location like anything else.
+
 **Dedup** runs on three keys, each catching a case the others miss:
   - normalized URL, plus JSearch's `apply_options` alias URLs (same job across publishers)
   - (source, external_id)
@@ -24,12 +31,13 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Opportunity, Preferences
+from app.models import Opportunity, Preferences, SearchProfile
 from app.services import semantic_filter
 from app.services.location_filter import passes_location
 from app.services.query_composition import get_queries
 from app.services.search_profile import get_or_build
 from app.sources.adzuna import AdzunaSource
+from app.sources.ats import ATSSource
 from app.sources.base import JobSource, NormalizedJob
 from app.sources.jooble import JoobleSource
 from app.sources.jsearch import JSearchSource
@@ -47,6 +55,7 @@ class ScanResult:
     duplicates_skipped: int = 0
     low_relevance_skipped: int = 0
     location_filtered_skipped: int = 0
+    ats_companies_checked: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -90,7 +99,7 @@ def run_scan(db: Session) -> ScanResult:
             seen_urls.add(norm)
         seen_content.add(_content_key(title, company, location))
 
-    relevance_warned = False
+    relevance_state = {"warned": False}
 
     for cq in queries:
         for source in SOURCES:
@@ -103,28 +112,67 @@ def run_scan(db: Session) -> ScanResult:
             result.fetched_by_source[source.name] = (
                 result.fetched_by_source.get(source.name, 0) + len(jobs)
             )
-            if not jobs:
-                continue
+            _gate_and_ingest(db, source.name, jobs, cq.query, profile, prefs,
+                              seen_urls, seen_ids, seen_content, result, relevance_state)
 
-            # Embedded in one batch per source call: the model is far more efficient per
-            # title this way than called once per job.
-            rel = semantic_filter.score_titles(profile, [j.title for j in jobs])
-            if rel.failed_open and not relevance_warned:
-                result.errors.append(rel.error)
-                relevance_warned = True
+    # Second, independent channel: targeted surveillance of the user's own watch-list, not the
+    # query x location cross product above — one fetch per company regardless of how many
+    # queries/locations the aggregator side composes (see sources/ats.py module docstring).
+    for company in prefs.target_companies or []:
+        provider, token = company.get("ats_provider"), company.get("board_token")
+        if not provider or not token:
+            continue
+        result.ats_companies_checked += 1
+        try:
+            jobs = ATSSource.fetch_one(provider, token, db)
+        except Exception as e:
+            result.errors.append(f"{provider} ({company.get('name')}): {e}")
+            continue
 
-            for job, score, vector in zip(jobs, rel.scores, rel.vectors):
-                if not semantic_filter.passes(score):
-                    result.low_relevance_skipped += 1
-                    continue
-                if not passes_location(job.location, prefs.locations, prefs.remote_ok):
-                    result.location_filtered_skipped += 1
-                    continue
-                _ingest(db, source.name, job, cq.query, score, vector,
-                        seen_urls, seen_ids, seen_content, result)
+        result.fetched_by_source[provider] = result.fetched_by_source.get(provider, 0) + len(jobs)
+        for job in jobs:
+            if not job.company:
+                job.company = company.get("name")  # not every ATS payload echoes it back
+        _gate_and_ingest(db, provider, jobs, f"[ATS] {company.get('name')}", profile, prefs,
+                          seen_urls, seen_ids, seen_content, result, relevance_state)
 
     db.commit()
     return result
+
+
+def _gate_and_ingest(
+    db: Session,
+    source_name: str,
+    jobs: list[NormalizedJob],
+    matched_query: str,
+    profile: SearchProfile,
+    prefs: Preferences,
+    seen_urls: set[str],
+    seen_ids: set[tuple[str, str]],
+    seen_content: set[tuple[str, str, str]],
+    result: ScanResult,
+    relevance_state: dict,
+) -> None:
+    """Shared by both channels: semantic relevance gate -> location gate -> ingest."""
+    if not jobs:
+        return
+
+    # Embedded in one batch per call: the model is far more efficient per title this way
+    # than called once per job.
+    rel = semantic_filter.score_titles(profile, [j.title for j in jobs])
+    if rel.failed_open and not relevance_state["warned"]:
+        result.errors.append(rel.error)
+        relevance_state["warned"] = True
+
+    for job, score, vector in zip(jobs, rel.scores, rel.vectors):
+        if not semantic_filter.passes(score):
+            result.low_relevance_skipped += 1
+            continue
+        if not passes_location(job.location, prefs.locations, prefs.remote_ok):
+            result.location_filtered_skipped += 1
+            continue
+        _ingest(db, source_name, job, matched_query, score, vector,
+                seen_urls, seen_ids, seen_content, result)
 
 
 def _ingest(

@@ -305,6 +305,7 @@ function lastResultSection(): HTMLElement {
       statTile(t("scan.locationFiltered"), scan.location_filtered_skipped),
       statTile(t("scan.duplicates"), scan.duplicates_skipped),
       statTile(t("scan.newOpportunities"), scan.new_opportunities),
+      statTile(t("scan.atsCompanies"), scan.ats_companies_checked),
     ];
     if (score) tiles.push(statTile(t("scan.scored"), score.scored), statTile(t("scan.errors"), score.errors.length));
     body.push(h("div", { class: "stat-row" }, ...tiles));

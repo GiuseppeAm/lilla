@@ -7,6 +7,15 @@ let prefs: Preferences | null = null;
 let loaded = false;
 let host: HTMLElement;
 
+// `ats_provider`/`board_token` only reflect the URL that was actually resolved server-side
+// (at the last successful load/save) — track which URL that was per company, so an edited-but-
+// unsaved URL doesn't keep showing a stale (or premature) resolution status.
+const resolvedAgainst = new WeakMap<TargetCompany, string>();
+
+function markResolved(companies: TargetCompany[]): void {
+  for (const co of companies) resolvedAgainst.set(co, co.url);
+}
+
 export function preferencesView(): HTMLElement {
   host = h("div");
   if (!loaded) {
@@ -24,6 +33,7 @@ async function load(): Promise<void> {
     const { id, ...rest } = res;
     void id;
     prefs = rest;
+    markResolved(prefs.target_companies);
   } catch (e) {
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
   } finally {
@@ -49,6 +59,8 @@ async function save(btn: HTMLButtonElement): Promise<void> {
     const { id, search_profile_rebuilt, search_profile_edits_replaced, ...rest } = res;
     void id;
     prefs = rest;
+    markResolved(prefs.target_companies);
+    render();
     toast(t("toast.saved"));
     if (search_profile_rebuilt) {
       toast(
@@ -79,6 +91,22 @@ function remoteToggle(p: Preferences): HTMLElement {
   return btn;
 }
 
+function atsStatus(co: TargetCompany): HTMLElement | null {
+  if (!co.url) return null; // nothing to check yet
+  if (resolvedAgainst.get(co) !== co.url) {
+    // URL is new or was edited since the last save — nothing has been checked against it yet.
+    return h("p", { class: "hint", style: "margin:0.4rem 0 0" }, t("prefs.atsPending"));
+  }
+  if (co.ats_provider) {
+    return h(
+      "span",
+      { class: "ats-badge" },
+      t("prefs.atsActive").replace("{provider}", co.ats_provider),
+    );
+  }
+  return h("p", { class: "hint", style: "margin:0.4rem 0 0" }, t("prefs.atsUnavailable"));
+}
+
 function companiesSection(companies: TargetCompany[]): HTMLElement {
   const wrap = h("div");
   const draw = () => {
@@ -97,9 +125,14 @@ function companiesSection(companies: TargetCompany[]): HTMLElement {
           },
           h(
             "div",
-            { class: "grid-2" },
-            field(t("prefs.companyName"), textInput(co, "name")),
-            field(t("prefs.companyUrl"), textInput(co, "url", { type: "text", placeholder: "https://..." })),
+            {},
+            h(
+              "div",
+              { class: "grid-2" },
+              field(t("prefs.companyName"), textInput(co, "name")),
+              field(t("prefs.companyUrl"), textInput(co, "url", { type: "text", placeholder: "https://..." })),
+            ),
+            atsStatus(co),
           ),
         ),
       );
@@ -111,7 +144,7 @@ function companiesSection(companies: TargetCompany[]): HTMLElement {
           class: "btn btn-secondary add-row",
           type: "button",
           onclick: () => {
-            companies.push({ name: "", url: "" });
+            companies.push({ name: "", url: "", ats_provider: null, board_token: null });
             draw();
           },
         },

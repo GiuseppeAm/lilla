@@ -12,6 +12,7 @@ from app.config import settings
 from app.db import get_db
 from app.models import MasterCV, Preferences
 from app.schemas import MasterCVData, MasterCVOut, PreferencesData, PreferencesOut
+from app.services.ats_resolver import resolve_target_companies
 from app.services.cv_extract import extract_text, structure_cv
 from app.services.search_profile import sync_after_profile_change
 
@@ -114,6 +115,7 @@ def get_preferences(db: Session = Depends(get_db)) -> PreferencesOut:
 @router.put("/preferences", response_model=PreferencesOut)
 def update_preferences(data: PreferencesData, db: Session = Depends(get_db)) -> PreferencesOut:
     row = db.get(Preferences, 1) or Preferences(id=1)
+    resolve_target_companies(data.target_companies, row.target_companies or [])
     for k, v in data.model_dump().items():
         setattr(row, k, v)
     db.merge(row)
