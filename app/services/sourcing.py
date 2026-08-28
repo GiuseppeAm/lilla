@@ -10,12 +10,13 @@ Keyword strings survive only as the *transport* the source APIs demand — they 
 else. The intelligence sits on either side of them: a semantic profile generates them, and a
 semantic gate judges what comes back.
 
-**Two independent channels feed the same gate+dedup+ingest pipeline** (added 2026-08-21, see
-PROJECT.md → Sourcing research → Target-company career pages): the aggregator loop above is
-*discovery* (query x location cross product against Adzuna/Jooble/JSearch); the ATS loop below is
-*targeted surveillance* of the user's own watch-list (`Preferences.target_companies`), one fetch
-per company regardless of the query/location composition. Additive, not a replacement for either
-gate — a watched company's postings still have to clear relevance and location like anything else.
+**Three independent channels feed the same gate+dedup+ingest pipeline**: the aggregator loop
+(query x location cross product against Adzuna/Jooble/JSearch) is *discovery*; the ATS loop
+(added 2026-08-21, see PROJECT.md → Sourcing research → Target-company career pages) is
+*targeted surveillance* of the user's own watch-list, one fetch per company; TheirStack (added
+2026-08-28) is a second discovery channel, one call per scan covering every target title at once
+via its own structured filters. All additive, none a replacement for the others — every channel's
+results still have to clear the same relevance and location gates.
 
 **Dedup** runs on three keys, each catching a case the others miss:
   - normalized URL, plus JSearch's `apply_options` alias URLs (same job across publishers)
@@ -29,8 +30,10 @@ from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import Opportunity, Preferences, SearchProfile
 from app.services import semantic_filter
 from app.services.location_filter import passes_location
@@ -41,6 +44,7 @@ from app.sources.ats import ATSSource
 from app.sources.base import JobSource, NormalizedJob
 from app.sources.jooble import JoobleSource
 from app.sources.jsearch import JSearchSource
+from app.sources.theirstack import TheirStackSource
 
 # JSearch first: its apply_options give us alias URLs to catch the same job
 # when Adzuna/Jooble surface it too.
@@ -136,6 +140,22 @@ def run_scan(db: Session) -> ScanResult:
         _gate_and_ingest(db, provider, jobs, f"[ATS] {company.get('name')}", profile, prefs,
                           seen_urls, seen_ids, seen_content, result, relevance_state)
 
+    # Third, independent channel: TheirStack, one call per scan covering every target title at
+    # once (see sources/theirstack.py module docstring) — optional, skipped outright with no key
+    # configured, unlike the three core aggregators which are assumed always present.
+    if settings.theirstack_api_key:
+        try:
+            jobs = TheirStackSource.fetch(profile, prefs.locations, db)
+        except Exception as e:
+            result.errors.append(f"theirstack: {e}")
+            jobs = []
+        if jobs:
+            result.fetched_by_source["theirstack"] = (
+                result.fetched_by_source.get("theirstack", 0) + len(jobs)
+            )
+            _gate_and_ingest(db, "theirstack", jobs, "[TheirStack]", profile, prefs,
+                              seen_urls, seen_ids, seen_content, result, relevance_state)
+
     db.commit()
     return result
 
@@ -207,22 +227,34 @@ def _ingest(
         result.duplicates_skipped += 1
         return
 
-    db.add(
-        Opportunity(
-            source=source_name,
-            external_id=job.external_id,
-            title=job.title,
-            company=job.company,
-            location=job.location,
-            description=job.description,
-            salary=job.salary,
-            url=job.url,
-            normalized_fields=job.normalized_fields,
-            embedding=vector,
-            relevance=relevance,
-            matched_query=matched_query,
-        )
+    opportunity = Opportunity(
+        source=source_name,
+        external_id=job.external_id,
+        title=job.title,
+        company=job.company,
+        location=job.location,
+        description=job.description,
+        salary=job.salary,
+        url=job.url,
+        normalized_fields=job.normalized_fields,
+        embedding=vector,
+        relevance=relevance,
+        matched_query=matched_query,
     )
+    try:
+        # A SAVEPOINT, not the outer transaction: a source can return the same job twice in one
+        # response (seen live from TheirStack) with a key our in-memory checks above don't catch
+        # (e.g. a different external_id or URL for what the DB's own unique constraint still
+        # considers the same row). Without this, that one bad row poisons the whole batch and
+        # every other opportunity from this scan is lost with it — found live 2026-08-28, not
+        # hypothetical.
+        with db.begin_nested():
+            db.add(opportunity)
+            db.flush()
+    except IntegrityError:
+        result.duplicates_skipped += 1
+        return
+
     seen_urls.update(all_urls)
     seen_ids.add((source_name, job.external_id))
     seen_content.add(content_key)

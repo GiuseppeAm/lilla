@@ -5,32 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.services.usage import record_usage
-from app.sources.base import JobSource, NormalizedJob
+from app.sources.base import JobSource, NormalizedJob, resolve_country_hint
 
 # Adzuna's endpoint is per-country (/v1/api/jobs/{country}/search/...), not a single
 # global search — a "where" filter has to agree with that country or it returns 0
 # results (e.g. country=it + where=Paris matches nothing). Resolve a country from the
 # derived location; "remote" isn't a place Adzuna understands, so drop the where
 # filter for it and just search the default country broadly.
-_DEFAULT_COUNTRY = "it"
-_COUNTRY_HINTS = {
-    "italy": "it", "italia": "it", "milano": "it", "milan": "it", "roma": "it", "rome": "it",
-    "france": "fr", "paris": "fr", "parigi": "fr",
-    "uk": "gb", "united kingdom": "gb", "london": "gb", "britain": "gb",
-    "usa": "us", "united states": "us",
-}
-
-
-def _resolve_country(location: str | None) -> str:
-    if not location:
-        return _DEFAULT_COUNTRY
-    loc_lower = location.lower()
-    if "remote" in loc_lower:
-        return _DEFAULT_COUNTRY
-    for hint, country in _COUNTRY_HINTS.items():
-        if hint in loc_lower:
-            return country
-    return _DEFAULT_COUNTRY
 
 
 def _format_salary(job: dict) -> str | None:
@@ -52,7 +33,7 @@ class AdzunaSource(JobSource):
         db: Session,
         exclude: list[str] | None = None,
     ) -> list[NormalizedJob]:
-        country = _resolve_country(location)
+        country = resolve_country_hint(location)
         url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
         params = {
             "app_id": settings.adzuna_app_id,
