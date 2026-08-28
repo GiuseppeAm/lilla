@@ -13,7 +13,10 @@ if (-not (Test-Path "$root\frontend\node_modules")) {
 }
 
 Write-Host "Avvio backend (FastAPI) su http://127.0.0.1:8000 ..."
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; .\.venv\Scripts\Activate.ps1; uvicorn app.main:app --reload"
+# Invocato come modulo Python (-m uvicorn), non tramite lo stub .venv\Scripts\uvicorn.exe:
+# Smart App Control di Windows puo' bloccare quello stub perche' rigenerato da pip a ogni
+# reinstallazione dell'ambiente virtuale, senza reputazione consolidata (visto dal vivo 2026-08-28).
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload"
 
 Write-Host "Avvio frontend (Vite) su http://127.0.0.1:5173 ..."
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\frontend'; npm run dev"
