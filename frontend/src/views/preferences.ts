@@ -3,6 +3,14 @@ import { clear, field, h, itemBlock, tagInput, textarea, textInput, toast } from
 import { t } from "../i18n";
 import type { Preferences, TargetCompany } from "../types";
 
+// Hidden from the UI 2026-08-26 (user call): felt overly complex for its payoff, and
+// structurally mismatched to the user's actual target sectors (insurance/banking/large
+// industrial groups typically run enterprise ATS platforms like Workday/SuccessFactors, none of
+// which the 6 built adapters cover) — most companies the user would realistically watch resolve
+// to "unavailable". Backend (ats_resolver.py, sources/ats.py, the ATS loop in sourcing.py) is
+// untouched and still functional; flip this back to re-enable the section. See PROJECT.md.
+const TARGET_COMPANIES_ENABLED = false;
+
 let prefs: Preferences | null = null;
 let loaded = false;
 let host: HTMLElement;
@@ -207,19 +215,21 @@ function render(): void {
     ),
   );
 
-  content.append(
-    h(
-      "section",
-      { class: "section" },
+  if (TARGET_COMPANIES_ENABLED) {
+    content.append(
       h(
-        "div",
-        { class: "panel" },
-        h("div", { class: "eyebrow" }, t("prefs.companies")),
-        h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("prefs.companiesHint")),
-        companiesSection(p.target_companies),
+        "section",
+        { class: "section" },
+        h(
+          "div",
+          { class: "panel" },
+          h("div", { class: "eyebrow" }, t("prefs.companies")),
+          h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("prefs.companiesHint")),
+          companiesSection(p.target_companies),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   const saveBtn = h("button", { class: "btn btn-primary", type: "button" }, t("btn.save"));
   saveBtn.addEventListener("click", () => void save(saveBtn as HTMLButtonElement));
