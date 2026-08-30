@@ -1,6 +1,8 @@
 # Phase 0 — core runtime
 fastapi>=0.115
 uvicorn[standard]>=0.30
+python-multipart>=0.0.9       # FastAPI's UploadFile (CV upload) — a transitive dep locally,
+                               # missing on a clean install (found on first Railway deploy)
 sqlalchemy>=2.0
 pydantic>=2.7
 pydantic-settings>=2.3
