@@ -110,6 +110,12 @@ const it: Dict = {
   "costs.empty": "Nessuna chiamata registrata ancora. Compariranno qui non appena LillA usera' l'IA (es. estrazione del CV).",
   "costs.op.cv_extraction": "Estrazione CV",
   "costs.op.digest_email": "Invio digest",
+  "costs.op.job_search": "Ricerca annunci",
+  "costs.op.ats_board_fetch": "Lettura bacheca ATS",
+  "costs.op.search_profile": "Profilo di ricerca",
+  "costs.op.opportunity_scoring": "Valutazione opportunità",
+  "costs.op.application_draft": "Bozza candidatura",
+  "costs.op.application_section_regen": "Rigenerazione sezione",
 
   "scan.sub": "Cerca nuove opportunità e valuta subito quelle trovate.",
 
@@ -317,6 +323,12 @@ const en: Dict = {
   "costs.empty": "No calls recorded yet. They'll show up here as soon as LillA uses AI (e.g. CV extraction).",
   "costs.op.cv_extraction": "CV extraction",
   "costs.op.digest_email": "Digest sent",
+  "costs.op.job_search": "Job search",
+  "costs.op.ats_board_fetch": "ATS board fetch",
+  "costs.op.search_profile": "Search profile",
+  "costs.op.opportunity_scoring": "Opportunity scoring",
+  "costs.op.application_draft": "Application draft",
+  "costs.op.application_section_regen": "Section regenerated",
 
   "scan.sub": "Search for new opportunities and score them right away.",
 
