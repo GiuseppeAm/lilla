@@ -22,10 +22,12 @@ from app.config import settings
 _EXEMPT_PATHS = {"/api/health"}
 
 
-def _password_matches(candidate: str) -> bool:
-    # Constant-time compare: a shared secret is exactly the kind of value a timing side-channel
-    # could otherwise leak a character at a time.
-    return hmac.compare_digest(candidate, settings.lillai_api_key or "")
+def _credentials_match(username: str, password: str) -> bool:
+    # Constant-time compare on both fields: a shared secret is exactly the kind of value a
+    # timing side-channel could otherwise leak a character at a time.
+    user_ok = hmac.compare_digest(username, settings.lillai_username)
+    pass_ok = hmac.compare_digest(password, settings.lillai_api_key or "")
+    return user_ok and pass_ok
 
 
 class BasicAuthMiddleware(BaseHTTPMiddleware):
@@ -39,10 +41,10 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
                 import base64
 
                 decoded = base64.b64decode(header[6:]).decode("utf-8")
-                _, _, password = decoded.partition(":")
+                username, _, password = decoded.partition(":")
             except Exception:
-                password = ""
-            if _password_matches(password):
+                username, password = "", ""
+            if _credentials_match(username, password):
                 return await call_next(request)
 
         return Response(
