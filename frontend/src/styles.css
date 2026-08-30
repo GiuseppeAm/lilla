@@ -196,8 +196,11 @@ button, input, textarea, select { font-family: inherit; font-size: inherit; colo
 .nav button:hover:not(:disabled) { color: var(--sidebar-ink); background: var(--sidebar-2); }
 .nav button[aria-current="true"] { color: oklch(0.98 0.008 302); background: var(--sidebar-active); font-weight: 600; }
 .nav button:disabled { cursor: default; opacity: 0.75; }
-.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 0.8rem; padding-top: 1rem; }
-.langrow { display: flex; gap: 0.3rem; padding: 0 0.2rem; }
+.side-foot { display: flex; flex-direction: column; padding-top: 1rem; }
+/* margin-top: auto pins this + .side-foot (its next sibling) to the sidebar's bottom, same as
+   when both lived inside one .side-foot block — split so the mobile breakpoint below can hide
+   .side-foot alone without taking the language switch down with it. */
+.langrow { display: flex; gap: 0.3rem; padding: 0 0.2rem; margin-top: auto; margin-bottom: 0.8rem; }
 .langrow button {
   flex: 1; border: 1px solid var(--sidebar-border); background: transparent;
   color: var(--sidebar-muted); border-radius: 8px; padding: 0.35rem; font-size: 0.72rem;
@@ -574,5 +577,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
   .sidebar { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
   .sidebar .navlabel, .side-foot { display: none; }
   .nav { flex-direction: row; flex-wrap: wrap; }
+  /* .langrow's margin-top/bottom: auto only make sense pinning it to the bottom of the column
+     layout above — reset both so it sits inline with everything else in the row instead. */
+  .langrow { margin: 0; width: auto; }
   .content, .topbar { padding-left: 1.1rem; padding-right: 1.1rem; }
 }

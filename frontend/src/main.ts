@@ -102,10 +102,13 @@ function sidebar(): HTMLElement {
       navItem("opportunities", t("nav.opportunities"), ICONS.jobs),
       navItem("costs", t("nav.costs"), ICONS.costs),
     ),
+    // Its own row, not nested in .side-foot: that block is hidden on narrow screens to fit the
+    // collapsed mobile bar, and the language switch was getting hidden along with it (found
+    // live: unreachable from a phone, not just unrefined there).
+    h("div", { class: "langrow" }, langBtn("it", "IT"), langBtn("en", "EN")),
     h(
       "div",
       { class: "side-foot" },
-      h("div", { class: "langrow" }, langBtn("it", "IT"), langBtn("en", "EN")),
       h(
         "div",
         { class: "userchip" },
