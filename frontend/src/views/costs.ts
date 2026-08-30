@@ -7,6 +7,24 @@ let summary: UsageSummary | null = null;
 let loaded = false;
 let host: HTMLElement;
 
+// Proper names, not translated text: "JSearch" is "JSearch" in both languages, so this is a
+// display map rather than an i18n key set. Backend records the raw lowercase service id.
+const SERVICE_LABELS: Record<string, string> = {
+  anthropic: "Anthropic",
+  adzuna: "Adzuna",
+  jooble: "Jooble",
+  jsearch: "JSearch",
+  theirstack: "TheirStack",
+  gmail: "Gmail",
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+  workable: "Workable",
+  smartrecruiters: "SmartRecruiters",
+  recruitee: "Recruitee",
+};
+const serviceLabel = (id: string): string => SERVICE_LABELS[id] ?? id;
+
 export function costsView(): HTMLElement {
   host = h("div");
   if (!loaded) {
@@ -259,7 +277,7 @@ function render(): void {
           "div",
           { class: "panel" },
           h("div", { class: "eyebrow" }, t("costs.byService")),
-          barList(s.by_service),
+          barList(s.by_service.map((g) => ({ ...g, label: serviceLabel(g.label) }))),
         ),
       ),
     );
