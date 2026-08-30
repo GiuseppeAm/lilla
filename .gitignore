@@ -1,6 +1,12 @@
 # Secrets
 .env
 
+# Internal working docs — kept local only, removed from git history 2026-08-30
+# (build contract + decision log + design persona notes, not meant for a public audience)
+/CLAUDE.md
+/PROJECT.md
+/PRODUCT.md
+
 # Data (personal — stays local)
 data/
 *.db

@@ -5,9 +5,7 @@ one fits a single user's CV and stated preferences, drafts a tailored applicatio
 cover letter) for review, and emails a digest of what's worth looking at. It never applies on
 its own — every submission stays a manual, human decision.
 
-This is a personal-use project built for one person, not a multi-tenant product. See
-[CLAUDE.md](CLAUDE.md) for the full build/run contract and guardrails, and
-[PROJECT.md](PROJECT.md) for the working design/decisions log.
+This is a personal-use project built for one person, not a multi-tenant product.
 
 ## Non-negotiable guardrails
 
@@ -35,7 +33,7 @@ This is a personal-use project built for one person, not a multi-tenant product.
 
 Adzuna, Jooble, JSearch, and TheirStack — each a `JobSource` connector, normalized and
 deduplicated across sources. A career-page ATS watch-list (Greenhouse, Lever, Ashby, Workable,
-SmartRecruiters, Recruitee) also exists but is currently hidden from the UI (see `PROJECT.md`).
+SmartRecruiters, Recruitee) also exists but is currently hidden from the UI.
 
 ## Running it locally
 
@@ -66,5 +64,5 @@ skipped when unset.
 Feature-complete as a personal project: sourcing, semantic + location gating, scoring, a
 persistent daily/weekly automatic scan on a user-configured schedule, email digest, tailored
 application drafting, and cost tracking against a monthly budget. Deployed on Railway behind
-Basic Auth with a persistent volume. See `PROJECT.md` for the full history and what's
-deliberately deferred (mobile polish, multi-user accounts, a feedback/rating loop).
+Basic Auth with a persistent volume. Deliberately deferred for now: mobile-specific polish,
+multi-user accounts, and a ratings-based feedback loop.
