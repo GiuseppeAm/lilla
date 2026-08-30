@@ -114,8 +114,31 @@ function scheduleSection(sched: ScheduleData): HTMLElement {
       h("p", { class: "hint", style: "margin:-0.3rem 0 1rem" }, t("schedule.sub")),
       h("div", { class: "schedule-row" }, h("div", { class: "daypicker" }, ...dayButtons), field(t("schedule.time"), timeInput), saveBtn),
       noteBox,
+      lastAutoRunBlock(sched),
     ),
   );
+}
+
+function lastAutoRunBlock(sched: ScheduleData): HTMLElement {
+  if (!sched.last_run_at) {
+    return h("div", { class: "hint", style: "margin-top:0.8rem" }, `${t("schedule.lastAuto")}: ${t("schedule.lastAutoNever")}`);
+  }
+  const date = new Date(sched.last_run_at).toLocaleString(undefined, {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const s = sched.last_run_summary;
+  const summary = t("schedule.lastAutoSummary")
+    .replace("{date}", date)
+    .replace("{new}", String(s?.new_opportunities ?? 0))
+    .replace("{scored}", String(s?.scored ?? 0))
+    .replace("{notified}", String(s?.notified ?? 0));
+  const body: HTMLElement[] = [h("p", { class: "hint", style: "margin:0.8rem 0 0" }, `${t("schedule.lastAuto")}: ${summary}`)];
+  const err = errorsList(s?.errors ?? []);
+  if (err) body.push(err);
+  return h("div", {}, ...body);
 }
 
 async function saveProfile(draft: SearchProfileOut, btn: HTMLButtonElement): Promise<void> {

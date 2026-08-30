@@ -121,6 +121,8 @@ class ScheduleData(BaseModel):
 
 class ScheduleOut(ScheduleData):
     id: int
+    last_run_at: datetime | None = None
+    last_run_summary: dict | None = None
 
 
 class ScanResultOut(BaseModel):

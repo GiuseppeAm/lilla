@@ -1,7 +1,8 @@
-"""Scan schedule preference — when the autonomous market scan should run.
+"""Scan schedule preference — when the autonomous market scan runs.
 
-This only stores the preference. The scan itself doesn't exist yet (lands with
-Phase 2 sourcing) and won't fire until the app runs continuously (Phase 7).
+Storage + CRUD only; the actual trigger lives in app/services/scheduler.py,
+which reads this row every minute and fires scan -> score -> notify when the
+configured day/time matches.
 """
 
 from fastapi import APIRouter, Depends
@@ -14,6 +15,16 @@ from app.schemas import ScheduleData, ScheduleOut
 router = APIRouter()
 
 
+def _out(row: ScanSchedule) -> ScheduleOut:
+    return ScheduleOut(
+        id=row.id,
+        days=row.days,
+        time_of_day=row.time_of_day,
+        last_run_at=row.last_run_at,
+        last_run_summary=row.last_run_summary,
+    )
+
+
 @router.get("/schedule", response_model=ScheduleOut)
 def get_schedule(db: Session = Depends(get_db)) -> ScheduleOut:
     row = db.get(ScanSchedule, 1)
@@ -22,7 +33,7 @@ def get_schedule(db: Session = Depends(get_db)) -> ScheduleOut:
         db.add(row)
         db.commit()
         db.refresh(row)
-    return ScheduleOut(id=row.id, days=row.days, time_of_day=row.time_of_day)
+    return _out(row)
 
 
 @router.put("/schedule", response_model=ScheduleOut)
@@ -32,4 +43,4 @@ def update_schedule(data: ScheduleData, db: Session = Depends(get_db)) -> Schedu
     row.time_of_day = data.time_of_day
     db.merge(row)
     db.commit()
-    return ScheduleOut(id=1, days=row.days, time_of_day=row.time_of_day)
+    return _out(row)

@@ -17,12 +17,15 @@ from app.routers import (
     sourcing,
     usage,
 )
+from app.services.scheduler import start_scheduler, stop_scheduler
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    start_scheduler()
     yield
+    stop_scheduler()
 
 
 app = FastAPI(title="LillA", version="0.1.0", lifespan=lifespan)

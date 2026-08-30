@@ -258,9 +258,9 @@ class ScanSchedule(Base):
     """When the autonomous market scan runs. Single-row (id=1).
 
     `days` is a list of ISO weekdays (0=Monday..6=Sunday). Empty means the scan
-    is inert — no day is selected yet. Execution itself lands with Phase 2
-    (sourcing) + Phase 7 (always-on deployment); this table only holds the
-    user's preference.
+    is inert — no day is selected yet. `time_of_day` is compared against
+    Europe/Rome local time (see app/services/scheduler.py); IT/FR share the
+    same UTC offset so one timezone covers both.
     """
 
     __tablename__ = "scan_schedule"
@@ -268,3 +268,5 @@ class ScanSchedule(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     days: Mapped[list] = mapped_column(JSON, default=list)
     time_of_day: Mapped[str] = mapped_column(String(5), default="06:00")  # "HH:MM", local time
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    last_run_summary: Mapped[dict | None] = mapped_column(JSON, default=None)

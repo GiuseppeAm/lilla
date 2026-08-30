@@ -1,7 +1,7 @@
 """Phase 2 — Sourcing: manual scan trigger + opportunity listing.
 
-Autonomous scheduling (reading ScanSchedule) lands with Phase 7's always-on
-runtime; for now a scan is triggered manually via this endpoint.
+Automatic scanning also exists (app/services/scheduler.py, reading
+ScanSchedule) and calls run_scan() directly, bypassing this endpoint.
 """
 
 from fastapi import APIRouter, Depends, HTTPException

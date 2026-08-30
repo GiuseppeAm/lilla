@@ -87,7 +87,10 @@ const it: Dict = {
   "schedule.sub": "Scegli i giorni in cui LillA scansiona il mercato alla ricerca di nuove opportunità.",
   "schedule.time": "Orario",
   "schedule.none": "Nessun giorno selezionato: la scansione automatica resta disattivata.",
-  "schedule.note": "L'app è online 24 ore su 24, ma la scansione secondo questo orario non parte ancora da sola: per ora questa preferenza viene solo salvata. Lancia \"Cerca e valuta\" qui sotto per una scansione manuale.",
+  "schedule.note": "LillA scansiona automaticamente nei giorni e nell'orario scelti qui sotto: non serve avviare nulla a mano.",
+  "schedule.lastAuto": "Ultima esecuzione automatica",
+  "schedule.lastAutoNever": "Non ancora eseguita.",
+  "schedule.lastAutoSummary": "{date} — {new} nuove opportunità, {scored} valutate, {notified} notificate.",
 
   "costs.sub": "Quanto spende LillA in chiamate API, e quanto puoi ancora spendere questo mese.",
   "costs.budget": "Budget mensile",
@@ -300,7 +303,10 @@ const en: Dict = {
   "schedule.sub": "Choose the days LillA scans the market for new opportunities.",
   "schedule.time": "Time",
   "schedule.none": "No day selected: automatic scanning stays off.",
-  "schedule.note": "LillA runs 24/7 now, but scanning on this schedule doesn't fire automatically yet - this preference is only saved for now. Use \"Search & score\" below for a manual scan.",
+  "schedule.note": "LillA scans automatically on the days and time set below — nothing to launch by hand.",
+  "schedule.lastAuto": "Last automatic run",
+  "schedule.lastAutoNever": "Not run yet.",
+  "schedule.lastAutoSummary": "{date} — {new} new opportunities, {scored} scored, {notified} notified.",
 
   "costs.sub": "What LillA spends on API calls, and how much you have left this month.",
   "costs.budget": "Monthly budget",

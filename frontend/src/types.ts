@@ -104,6 +104,15 @@ export interface BudgetData {
 export interface ScheduleData {
   days: number[]; // ISO weekday: 0=Monday..6=Sunday
   time_of_day: string; // "HH:MM"
+  last_run_at?: string | null;
+  last_run_summary?: ScheduleRunSummary | null;
+}
+
+export interface ScheduleRunSummary {
+  new_opportunities: number;
+  scored: number;
+  notified: number;
+  errors: string[];
 }
 
 export interface OpportunityFeatureBreakdown {
