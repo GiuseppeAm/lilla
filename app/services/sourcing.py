@@ -75,6 +75,17 @@ def _content_key(title: str, company: str | None, location: str | None) -> tuple
     return (title.strip().lower(), (company or "").strip().lower(), (location or "").strip().lower())
 
 
+def _safe_error(label: str, e: Exception) -> str:
+    """Never interpolate str(e) into a result surfaced through the API: Adzuna/Jooble send their
+    API key in the request URL, and httpx bakes query params into an HTTPStatusError's message —
+    that string reaching an unauthenticated `/api/scan/run` response is a real credential leak
+    (found in the 2026-08-28 pre-deployment review), not a hypothetical one. The exception type
+    plus an HTTP status code (when there is one) is enough to diagnose from the UI."""
+    status = getattr(getattr(e, "response", None), "status_code", None)
+    detail = f"HTTP {status}" if status is not None else type(e).__name__
+    return f"{label}: {detail}"
+
+
 def run_scan(db: Session) -> ScanResult:
     prefs = db.get(Preferences, 1)
     if prefs is None:
@@ -110,7 +121,7 @@ def run_scan(db: Session) -> ScanResult:
             try:
                 jobs = source.search(cq.query, cq.location, db, exclude=profile.exclusion_terms)
             except Exception as e:
-                result.errors.append(f"{source.name} ({cq.query!r}): {e}")
+                result.errors.append(_safe_error(f"{source.name} ({cq.query!r})", e))
                 continue
 
             result.fetched_by_source[source.name] = (
@@ -130,7 +141,7 @@ def run_scan(db: Session) -> ScanResult:
         try:
             jobs = ATSSource.fetch_one(provider, token, db)
         except Exception as e:
-            result.errors.append(f"{provider} ({company.get('name')}): {e}")
+            result.errors.append(_safe_error(f"{provider} ({company.get('name')})", e))
             continue
 
         result.fetched_by_source[provider] = result.fetched_by_source.get(provider, 0) + len(jobs)
@@ -147,7 +158,7 @@ def run_scan(db: Session) -> ScanResult:
         try:
             jobs = TheirStackSource.fetch(profile, prefs.locations, db)
         except Exception as e:
-            result.errors.append(f"theirstack: {e}")
+            result.errors.append(_safe_error("theirstack", e))
             jobs = []
         if jobs:
             result.fetched_by_source["theirstack"] = (

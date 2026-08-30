@@ -42,7 +42,8 @@ class Settings(BaseSettings):
     notify_email_to: str | None = None
     fit_notify_threshold: int = 3
 
-    # Populated in later phases.
+    # Phase 7 — shared-password HTTP Basic Auth (app/auth.py). Unset = auth disabled (local dev
+    # default); set once deployed somewhere reachable beyond localhost.
     lillai_api_key: str | None = None
 
 

@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.auth import BasicAuthMiddleware
 from app.config import settings
 from app.db import init_db
 from app.routers import (
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="LillA", version="0.1.0", lifespan=lifespan)
+app.add_middleware(BasicAuthMiddleware)
 
 
 @app.get("/api/health")

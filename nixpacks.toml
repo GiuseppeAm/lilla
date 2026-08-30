@@ -1,0 +1,21 @@
+# Railway build config (Phase 7). Nixpacks auto-detection picks one primary language; this repo
+# needs both Python (backend) and Node (frontend build), so the phases are spelled out explicitly
+# rather than relying on detection.
+#
+# frontend/dist is gitignored (built artifacts aren't committed, see .gitignore) — Railway builds
+# it fresh on every deploy, same as a local `npm run build`.
+
+[phases.setup]
+nixPkgs = ["python312", "nodejs_20"]
+
+[phases.install]
+cmds = [
+  "pip install -r requirements.txt",
+  "cd frontend && npm install",
+]
+
+[phases.build]
+cmds = ["cd frontend && npm run build"]
+
+[start]
+cmd = "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
