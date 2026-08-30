@@ -40,6 +40,9 @@ For the summary and each experience's highlights: keep the same underlying facts
 achievements as the original, but choose the phrasing and emphasis that speaks most directly
 to what this specific opportunity is asking for.
 
+Return exactly one entry in `experiences` per experience listed above, in the same [index]
+order, covering every one — never omit, merge, or reorder an experience.
+
 For skills: select and order from the candidate's ACTUAL skills list only — the same count as
 given, just reordered/selected for relevance. Never add a skill that isn't already listed.
 
@@ -105,6 +108,27 @@ def _gaps_from_score(score: Score | None) -> list[str]:
     return score.feature_breakdown.get("concerns", [])
 
 
+def _enforce_real_skills(skills: list[str], real_skills: list[str]) -> list[str]:
+    """Guardrail #3 in code, not just in the prompt (same pattern as the ≤3-word title rule in
+    search_profile.py): drop anything the model returned that isn't a literal (case-insensitive)
+    match against the candidate's actual skill list, rather than trusting the prompt alone."""
+    allowed = {s.lower(): s for s in real_skills}
+    return [allowed[s.lower()] for s in skills if s.lower() in allowed]
+
+
+def _enforce_experience_alignment(experiences: list, cv: MasterCV) -> None:
+    """One tailored entry per real experience, same order — a model that drops, merges, or
+    reorders an experience would otherwise silently attribute the wrong role's highlights to
+    `cv.experiences[i]` (regenerate_experience(index=i) reads/writes by position). Fail loudly
+    rather than store misaligned data."""
+    expected = len(cv.experiences or [])
+    if len(experiences) != expected:
+        raise ValueError(
+            f"Model returned {len(experiences)} experience(s), expected {expected} "
+            f"(one per Master CV experience, same order) — not saving a misaligned draft."
+        )
+
+
 def generate_application(db: Session, opportunity_id: int) -> Application:
     import anthropic
 
@@ -142,6 +166,8 @@ def generate_application(db: Session, opportunity_id: int) -> Application:
         ref=f"opportunity:{opportunity_id}",
     )
     draft = response.parsed_output
+    _enforce_experience_alignment(draft.experiences, cv)
+    tailored_skills = _enforce_real_skills(draft.skills, cv.skills or [])
 
     app_row = db.query(Application).filter(Application.opportunity_id == opportunity_id).first()
     if app_row is None:
@@ -150,7 +176,7 @@ def generate_application(db: Session, opportunity_id: int) -> Application:
 
     app_row.tailored_summary = draft.summary
     app_row.tailored_experiences = [{"highlights": e.highlights} for e in draft.experiences]
-    app_row.tailored_skills = draft.skills
+    app_row.tailored_skills = tailored_skills
     app_row.cover_letter = draft.cover_letter
     app_row.gaps_flagged = _gaps_from_score(score)
     app_row.status = "draft"
@@ -256,7 +282,8 @@ def regenerate_skills(db: Session, opportunity_id: int) -> Application:
         "Return as a comma-separated list.",
         f"Must contain exactly {len(cv.skills or [])} skills, all from the candidate's list.",
     )
-    app_row.tailored_skills = [s.strip() for s in content.split(",") if s.strip()]
+    proposed = [s.strip() for s in content.split(",") if s.strip()]
+    app_row.tailored_skills = _enforce_real_skills(proposed, cv.skills or [])
     db.commit()
     return app_row
 

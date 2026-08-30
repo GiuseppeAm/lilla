@@ -14,7 +14,6 @@ export function getCachedOpportunity(id: number): OpportunityOut | undefined {
 }
 
 let opportunities: OpportunityOut[] | null = null;
-let loaded = false;
 let host: HTMLElement;
 
 const filters: { scores: Set<ScoreFilter>; dateFrom: string; dateTo: string } = {
@@ -25,8 +24,12 @@ const filters: { scores: Set<ScoreFilter>; dateFrom: string; dateTo: string } = 
 
 export function opportunitiesView(): HTMLElement {
   host = h("div");
-  if (!loaded) {
-    void load();
+  // Always re-fetch on mount (e.g. a scan just ran and found new opportunities) rather than
+  // reusing whatever was cached from a previous visit this session. Render the stale cached
+  // list immediately if there is one, to avoid a loading flash on every tab switch, then
+  // refresh in place once the real request resolves.
+  void load();
+  if (opportunities === null) {
     renderLoading();
   } else {
     render();
@@ -40,7 +43,6 @@ async function load(): Promise<void> {
   } catch {
     opportunities = null;
   } finally {
-    loaded = true;
     render();
   }
 }

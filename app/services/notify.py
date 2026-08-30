@@ -10,6 +10,7 @@ import base64
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
+from html import escape
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -35,14 +36,18 @@ def _headline(count: int) -> str:
 def _build_email(rows: list[tuple[Opportunity, Score]]) -> str:
     items = []
     for opp, score in rows:
-        meta = " · ".join(p for p in [opp.company, opp.location] if p)
-        title_html = f'<a href="{opp.url}" style="color:inherit;text-decoration:none">{opp.title}</a>' if opp.url else opp.title
+        # All of title/company/location/url/rationale originate from external, unsanitized job
+        # listings — escape everything before it goes into an email LillA actually sends.
+        title = escape(opp.title)
+        meta = " · ".join(escape(p) for p in [opp.company, opp.location] if p)
+        rationale = escape(score.rationale or "")
+        title_html = f'<a href="{escape(opp.url)}" style="color:inherit;text-decoration:none">{title}</a>' if opp.url else title
         items.append(f"""
         <tr><td style="padding:16px 0;border-top:1px solid #e3dae9">
           <div style="font-size:13px;color:#6f5c88;font-weight:700">{score.predicted_fit}/5</div>
           <div style="font-size:16px;font-weight:600;color:#241f2b;margin:2px 0 4px">{title_html}</div>
           <div style="font-size:13px;color:#665d73;margin-bottom:8px">{meta}</div>
-          <div style="font-size:14px;color:#241f2b;line-height:1.5">{score.rationale or ""}</div>
+          <div style="font-size:14px;color:#241f2b;line-height:1.5">{rationale}</div>
         </td></tr>""")
     return f"""<html><body style="font-family:-apple-system,'Segoe UI',sans-serif;max-width:640px;margin:0 auto;padding:28px;background:#f7f4f9">
       <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#6f5c88">LillA</div>

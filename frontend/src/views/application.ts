@@ -32,16 +32,22 @@ export function applicationView(): HTMLElement {
 }
 
 async function load(): Promise<void> {
-  if (opportunityId === null) {
+  const targetId = opportunityId;
+  if (targetId === null) {
     loaded = true;
     render();
     return;
   }
   try {
-    [cv, application] = await Promise.all([api.getCV(), api.getApplication(opportunityId)]);
+    const [fetchedCv, fetchedApp] = await Promise.all([api.getCV(), api.getApplication(targetId)]);
+    if (targetId !== opportunityId) return; // superseded by a newer setApplicationTarget()
+    cv = fetchedCv;
+    application = fetchedApp;
+    loaded = true;
+    render();
   } catch (e) {
+    if (targetId !== opportunityId) return;
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
-  } finally {
     loaded = true;
     render();
   }
@@ -63,14 +69,18 @@ async function copyText(text: string): Promise<void> {
 }
 
 async function generate(btn: HTMLButtonElement): Promise<void> {
-  if (opportunityId === null) return;
+  const targetId = opportunityId;
+  if (targetId === null) return;
   btn.disabled = true;
   const label = btn.textContent;
   btn.replaceChildren(h("span", { class: "spin" }), t("application.generating"));
   try {
-    application = await api.createApplication(opportunityId);
+    const result = await api.createApplication(targetId);
+    if (targetId !== opportunityId) return; // user navigated to a different opportunity meanwhile
+    application = result;
     render();
   } catch (e) {
+    if (targetId !== opportunityId) return;
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
     btn.disabled = false;
     btn.textContent = label;
@@ -81,15 +91,19 @@ async function regenerate(
   btn: HTMLButtonElement,
   fn: (id: number) => Promise<ApplicationOut>,
 ): Promise<void> {
-  if (opportunityId === null) return;
+  const targetId = opportunityId;
+  if (targetId === null) return;
   btn.disabled = true;
   const label = btn.textContent;
   btn.replaceChildren(h("span", { class: "spin" }), t("application.generating"));
   try {
-    application = await fn(opportunityId);
+    const result = await fn(targetId);
+    if (targetId !== opportunityId) return; // user navigated to a different opportunity meanwhile
+    application = result;
     toast(t("application.regenerated"));
     render();
   } catch (e) {
+    if (targetId !== opportunityId) return;
     toast(`${t("toast.error")}: ${(e as Error).message}`, true);
     btn.disabled = false;
     btn.textContent = label;
