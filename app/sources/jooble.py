@@ -1,11 +1,10 @@
 """Jooble connector. Official developer API: https://jooble.org/api/about"""
 
-import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.services.usage import record_usage
-from app.sources.base import JobSource, NormalizedJob
+from app.sources.base import JobSource, NormalizedJob, request_with_retry
 
 
 class JoobleSource(JobSource):
@@ -21,7 +20,7 @@ class JoobleSource(JobSource):
         url = f"https://jooble.org/api/{settings.jooble_api_key}"
         body = {"keywords": query, "location": location or ""}
 
-        response = httpx.post(url, json=body, timeout=20)
+        response = request_with_retry("POST", url, json=body, timeout=20)
         record_usage(db, service=self.name, operation="job_search", request_id=None)
         response.raise_for_status()
         data = response.json()

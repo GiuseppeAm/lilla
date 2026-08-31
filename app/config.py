@@ -35,10 +35,11 @@ class Settings(BaseSettings):
     # (200 requests/month), so this is the knob to turn if scans get more frequent.
     max_queries_per_scan: int = 24
 
-    # Notifications (Phase 4)
-    gmail_client_id: str | None = None
-    gmail_client_secret: str | None = None
-    gmail_refresh_token: str | None = None
+    # Notifications (Phase 4) — Resend HTTPS API (see notify.py's module docstring for why,
+    # switched from Gmail SMTP/OAuth 2026-08-31). resend_from_address stays the sandbox
+    # default unless a custom domain is later verified with Resend.
+    resend_api_key: str | None = None
+    resend_from_address: str = "onboarding@resend.dev"
     notify_email_to: str | None = None
     fit_notify_threshold: int = 3
 

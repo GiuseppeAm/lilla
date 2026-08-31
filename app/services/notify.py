@@ -1,15 +1,18 @@
-"""Phase 4 — Notifications: Gmail digest for opportunities crossing the fit threshold.
+"""Phase 4 — Notifications: digest email for opportunities crossing the fit threshold.
 
-Fires at the end of a scan+score run (see scan.ts's runAll()), not on its own schedule —
-Phase 7's always-on runtime doesn't exist yet, so there's no daily cron to hang this off
-of. Never re-notifies the same opportunity twice (Opportunity.notified_at), and sends
-nothing — not even an empty email — when no opportunity crosses the threshold.
+Sends via the Resend HTTPS API (switched 2026-08-31, same day as an earlier SMTP attempt:
+Railway blocks all outbound SMTP — ports 25/465/587/2525 — on the Hobby plan to protect its
+IP reputation, confirmed via Railway's own community docs after both 587 and 465 failed live
+with "Network is unreachable"; an HTTPS-based sender sidesteps that entirely. Also avoids the
+Gmail OAuth consent screen's "Testing" 7-day token expiry and its production-publish
+requirements — accepted tradeoff: Resend, a third party, reads the email body to send it).
+Never re-notifies the same opportunity twice (Opportunity.notified_at), and sends nothing —
+not even an empty email — when no opportunity crosses the threshold.
 """
 
-import base64
+import httpx
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from email.mime.text import MIMEText
 from html import escape
 
 from sqlalchemy import select
@@ -18,8 +21,6 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Opportunity, Score
 from app.services.usage import record_usage
-
-SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
 
 
 @dataclass
@@ -56,40 +57,26 @@ def _build_email(rows: list[tuple[Opportunity, Score]]) -> str:
     </body></html>"""
 
 
-def _send_gmail(subject: str, html_body: str) -> None:
-    from google.auth.transport.requests import Request
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
-
-    creds = Credentials(
-        token=None,
-        refresh_token=settings.gmail_refresh_token,
-        token_uri="https://oauth2.googleapis.com/token",
-        client_id=settings.gmail_client_id,
-        client_secret=settings.gmail_client_secret,
-        scopes=SCOPES,
+def _send_email(subject: str, html_body: str) -> None:
+    response = httpx.post(
+        "https://api.resend.com/emails",
+        headers={"Authorization": f"Bearer {settings.resend_api_key}"},
+        json={
+            "from": settings.resend_from_address,
+            "to": [settings.notify_email_to],
+            "subject": subject,
+            "html": html_body,
+        },
+        timeout=20,
     )
-    creds.refresh(Request())
-
-    message = MIMEText(html_body, "html")
-    message["To"] = settings.notify_email_to
-    message["Subject"] = subject
-    raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
-
-    service = build("gmail", "v1", credentials=creds)
-    service.users().messages().send(userId="me", body={"raw": raw}).execute()
+    response.raise_for_status()
 
 
 def send_digest(db: Session) -> NotifyResult:
     result = NotifyResult()
 
-    if not (
-        settings.gmail_client_id
-        and settings.gmail_client_secret
-        and settings.gmail_refresh_token
-        and settings.notify_email_to
-    ):
-        result.errors.append("Gmail is not configured (missing credentials in .env).")
+    if not (settings.resend_api_key and settings.notify_email_to):
+        result.errors.append("Resend is not configured (missing credentials in .env).")
         return result
 
     rows = db.execute(
@@ -107,7 +94,7 @@ def send_digest(db: Session) -> NotifyResult:
 
     subject = f"LillA — {_headline(len(rows))}"
     try:
-        _send_gmail(subject, _build_email(rows))
+        _send_email(subject, _build_email(rows))
     except Exception as e:
         result.errors.append(str(e))
         return result
@@ -117,7 +104,7 @@ def send_digest(db: Session) -> NotifyResult:
         opp.notified_at = now
     db.commit()
 
-    record_usage(db, service="gmail", operation="digest_email", ref=f"opportunities:{len(rows)}")
+    record_usage(db, service="resend", operation="digest_email", ref=f"opportunities:{len(rows)}")
 
     result.sent = True
     result.count = len(rows)

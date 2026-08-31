@@ -1,11 +1,10 @@
 """Adzuna connector. Official developer API: https://developer.adzuna.com/"""
 
-import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.services.usage import record_usage
-from app.sources.base import JobSource, NormalizedJob, resolve_country_hint
+from app.sources.base import JobSource, NormalizedJob, request_with_retry, resolve_country_hint
 
 # Adzuna's endpoint is per-country (/v1/api/jobs/{country}/search/...), not a single
 # global search — a "where" filter has to agree with that country or it returns 0
@@ -49,7 +48,7 @@ class AdzunaSource(JobSource):
         if location and "remote" not in location.lower():
             params["where"] = location
 
-        response = httpx.get(url, params=params, timeout=20)
+        response = request_with_retry("GET", url, params=params, timeout=20)
         record_usage(db, service=self.name, operation="job_search", request_id=None)
         response.raise_for_status()
         data = response.json()

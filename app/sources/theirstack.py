@@ -16,13 +16,12 @@ Not a `JobSource` (same reasoning as `sources/ats.py`): its one-call-covers-ever
 doesn't fit the `search(query, location, ...)` interface built for per-query aggregators.
 """
 
-import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import SearchProfile
 from app.services.usage import record_usage
-from app.sources.base import NormalizedJob, resolve_country_hint
+from app.sources.base import NormalizedJob, request_with_retry, resolve_country_hint
 
 URL = "https://api.theirstack.com/v1/jobs/search"
 # API mechanics, not a preference: TheirStack requires at least one date/company filter per
@@ -51,7 +50,9 @@ class TheirStackSource:
             "Authorization": f"Bearer {settings.theirstack_api_key}",
             "Content-Type": "application/json",
         }
-        response = httpx.post(URL, headers=headers, json=body, timeout=30)
+        # 60s (raised from 30s 2026-08-31): a single call already expressing the whole
+        # target-title list can run slower under load, and a live scan hit a 30s timeout.
+        response = request_with_retry("POST", URL, headers=headers, json=body, timeout=60)
         # Raised on 401/402/403/429 (bad key, quota exhausted, rate limited) — caught by
         # run_scan's per-source try/except like every other connector, so an exhausted free
         # tier degrades that one source for this scan rather than failing the whole run.

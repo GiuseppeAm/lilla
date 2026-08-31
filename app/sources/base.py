@@ -5,9 +5,11 @@ returns results in one common shape so the rest of the pipeline (dedup,
 scoring) doesn't need to know which source a job came from.
 """
 
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+import httpx
 from sqlalchemy.orm import Session
 
 
@@ -33,6 +35,25 @@ _COUNTRY_HINTS = {
     "uk": "gb", "united kingdom": "gb", "london": "gb", "britain": "gb",
     "usa": "us", "united states": "us",
 }
+
+
+def request_with_retry(method: str, url: str, *, retries: int = 1, backoff_seconds: float = 2.0, **kwargs) -> httpx.Response:
+    """One outbound request, retried once on a transient failure (timeout or 503) before
+    giving up — found live 2026-08-31: an early-morning scheduled scan hit an Adzuna 503 run
+    and a TheirStack timeout, both plausibly load-related at 06:00. Callers still call
+    response.raise_for_status() themselves; a persistent failure surfaces exactly as before."""
+    for attempt in range(retries + 1):
+        try:
+            response = httpx.request(method, url, **kwargs)
+        except httpx.TimeoutException:
+            if attempt == retries:
+                raise
+            time.sleep(backoff_seconds)
+            continue
+        if response.status_code == 503 and attempt < retries:
+            time.sleep(backoff_seconds)
+            continue
+        return response
 
 
 def resolve_country_hint(location: str | None) -> str:

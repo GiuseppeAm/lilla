@@ -15,7 +15,7 @@ const SERVICE_LABELS: Record<string, string> = {
   jooble: "Jooble",
   jsearch: "JSearch",
   theirstack: "TheirStack",
-  gmail: "Gmail",
+  resend: "Resend",
   greenhouse: "Greenhouse",
   lever: "Lever",
   ashby: "Ashby",

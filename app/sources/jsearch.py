@@ -5,12 +5,11 @@ Uses the v2 endpoint — /search (v1) 404s under the current subscription, and v
 response shape differs from v1 (jobs live at data.jobs, not a flat data list).
 """
 
-import httpx
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.services.usage import record_usage
-from app.sources.base import JobSource, NormalizedJob
+from app.sources.base import JobSource, NormalizedJob, request_with_retry
 
 
 def _format_salary(job: dict) -> str | None:
@@ -42,7 +41,7 @@ class JSearchSource(JobSource):
         full_query = f"{query} in {location}" if location else query
         params = {"query": full_query, "num_pages": "1", "date_posted": "all"}
 
-        response = httpx.get(url, headers=headers, params=params, timeout=25)
+        response = request_with_retry("GET", url, headers=headers, params=params, timeout=25)
         record_usage(db, service=self.name, operation="job_search", request_id=None)
         response.raise_for_status()
         jobs_raw = response.json().get("data", {}).get("jobs", [])

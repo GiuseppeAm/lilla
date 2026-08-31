@@ -20,16 +20,15 @@ defensive (`.get(...)`, never indexes blindly) so an unexpected/missing field sk
 rather than failing the whole company's fetch.
 """
 
-import httpx
 from sqlalchemy.orm import Session
 
 from app.services.usage import record_usage
-from app.sources.base import NormalizedJob
+from app.sources.base import NormalizedJob, request_with_retry
 
 
 def _fetch_greenhouse(token: str, db: Session) -> list[NormalizedJob]:
     url = f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs"
-    response = httpx.get(url, params={"content": "true"}, timeout=20)
+    response = request_with_retry("GET", url, params={"content": "true"}, timeout=20)
     record_usage(db, service="greenhouse", operation="ats_board_fetch")
     response.raise_for_status()
     jobs = []
@@ -50,7 +49,7 @@ def _fetch_greenhouse(token: str, db: Session) -> list[NormalizedJob]:
 
 def _fetch_lever(token: str, db: Session) -> list[NormalizedJob]:
     url = f"https://api.lever.co/v0/postings/{token}"
-    response = httpx.get(url, params={"mode": "json"}, timeout=20)
+    response = request_with_retry("GET", url, params={"mode": "json"}, timeout=20)
     record_usage(db, service="lever", operation="ats_board_fetch")
     response.raise_for_status()
     data = response.json()
@@ -74,7 +73,7 @@ def _fetch_lever(token: str, db: Session) -> list[NormalizedJob]:
 
 def _fetch_ashby(token: str, db: Session) -> list[NormalizedJob]:
     url = f"https://api.ashbyhq.com/posting-api/job-board/{token}"
-    response = httpx.get(url, timeout=20)
+    response = request_with_retry("GET", url, timeout=20)
     record_usage(db, service="ashby", operation="ats_board_fetch")
     response.raise_for_status()
     jobs = []
@@ -94,7 +93,7 @@ def _fetch_ashby(token: str, db: Session) -> list[NormalizedJob]:
 
 def _fetch_workable(token: str, db: Session) -> list[NormalizedJob]:
     url = f"https://apply.workable.com/api/v1/widget/accounts/{token}"
-    response = httpx.get(url, timeout=20)
+    response = request_with_retry("GET", url, timeout=20)
     record_usage(db, service="workable", operation="ats_board_fetch")
     response.raise_for_status()
     data = response.json()
@@ -116,7 +115,7 @@ def _fetch_workable(token: str, db: Session) -> list[NormalizedJob]:
 
 def _fetch_smartrecruiters(token: str, db: Session) -> list[NormalizedJob]:
     url = f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
-    response = httpx.get(url, params={"limit": 100}, timeout=20)
+    response = request_with_retry("GET", url, params={"limit": 100}, timeout=20)
     record_usage(db, service="smartrecruiters", operation="ats_board_fetch")
     response.raise_for_status()
     jobs = []
@@ -139,7 +138,7 @@ def _fetch_smartrecruiters(token: str, db: Session) -> list[NormalizedJob]:
 
 def _fetch_recruitee(token: str, db: Session) -> list[NormalizedJob]:
     url = f"https://{token}.recruitee.com/api/offers/"
-    response = httpx.get(url, timeout=20)
+    response = request_with_retry("GET", url, timeout=20)
     record_usage(db, service="recruitee", operation="ats_board_fetch")
     response.raise_for_status()
     jobs = []

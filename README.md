@@ -26,7 +26,7 @@ This is a personal-use project built for one person, not a multi-tenant product.
 - Anthropic Claude (Haiku for bulk pre-filtering, Sonnet for scoring rationale + tailoring)
 - Local embeddings via `fastembed`/ONNX for semantic relevance
 - APScheduler for the automatic scan/score/notify cadence
-- Gmail API for the notification digest
+- Resend for the notification digest email
 - Frontend: Vite + vanilla TypeScript SPA, Italian/English i18n
 
 ## Sourcing channels
@@ -56,7 +56,7 @@ npm run build      # emits frontend/dist, served by the backend at /
 ```
 
 Copy `.env.example` to `.env` and fill in the keys you have. `ANTHROPIC_API_KEY` is required for
-CV extraction and scoring; every sourcing channel and Gmail digest key is optional and simply
+CV extraction and scoring; every sourcing channel and the digest email key is optional and simply
 skipped when unset.
 
 ## Status
