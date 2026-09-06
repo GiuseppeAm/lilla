@@ -3,6 +3,7 @@
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services.location_geocoding import country_display_name
 from app.services.usage import record_usage
 from app.sources.base import JobSource, NormalizedJob, request_with_retry
 
@@ -17,8 +18,11 @@ class JoobleSource(JobSource):
         db: Session,
         exclude: list[str] | None = None,  # Jooble's API has no exclusion parameter
     ) -> list[NormalizedJob]:
+        # location is an ISO country code (query_composition.py) — Jooble needs the English
+        # name, not the code or a local-language name. Verified live 2026-09-06: "Italy"
+        # matches real listings, "Italia" returns zero for the same query every time.
         url = f"https://jooble.org/api/{settings.jooble_api_key}"
-        body = {"keywords": query, "location": location or ""}
+        body = {"keywords": query, "location": country_display_name(location) if location else ""}
 
         response = request_with_retry("POST", url, json=body, timeout=20)
         record_usage(db, service=self.name, operation="job_search", request_id=None)

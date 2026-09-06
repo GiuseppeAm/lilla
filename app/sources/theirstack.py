@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import SearchProfile
 from app.services.usage import record_usage
-from app.sources.base import NormalizedJob, request_with_retry, resolve_country_hint
+from app.sources.base import NormalizedJob, request_with_retry
 
 URL = "https://api.theirstack.com/v1/jobs/search"
 # API mechanics, not a preference: TheirStack requires at least one date/company filter per
@@ -33,7 +33,7 @@ class TheirStackSource:
     name = "theirstack"
 
     @staticmethod
-    def fetch(profile: SearchProfile, locations: list[str], db: Session, limit: int = 25) -> list[NormalizedJob]:
+    def fetch(profile: SearchProfile, country_codes: list[str], db: Session, limit: int = 25) -> list[NormalizedJob]:
         body: dict = {
             "job_title_or": profile.target_titles,
             "posted_at_max_age_days": POSTED_MAX_AGE_DAYS,
@@ -42,9 +42,10 @@ class TheirStackSource:
         }
         if profile.exclusion_terms:
             body["job_title_not"] = profile.exclusion_terms
-        if locations:
-            countries = sorted({resolve_country_hint(loc).upper() for loc in locations})
-            body["job_country_code_or"] = countries
+        if country_codes:
+            # Preferences.location_countries — resolved once at save time
+            # (location_geocoding.py), not re-derived here.
+            body["job_country_code_or"] = sorted(country_codes)
 
         headers = {
             "Authorization": f"Bearer {settings.theirstack_api_key}",

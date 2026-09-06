@@ -50,7 +50,8 @@ class Preferences(Base):
     """What I'm looking for. Single-row (id=1) at personal scale.
 
     Matching is affinity-first: a free-text `job_description` (+ the Master CV) drives relevance.
-    `locations` and `ral_min` are the only hard filters LillA always respects.
+    `locations` and `ral_min` are guidance for Claude's scoring, not hard filters — the only
+    hard rule left is `remote_ok` (location_filter.py, 2026-09-06).
     """
 
     __tablename__ = "preferences"
@@ -58,6 +59,9 @@ class Preferences(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     job_description: Mapped[str | None] = mapped_column(Text)  # "describe the job you want"
     locations: Mapped[list] = mapped_column(JSON, default=list)
+    # Country codes resolved from `locations` at save time (location_geocoding.py) — what
+    # sourcing actually queries by; `locations` itself stays free-text for Claude's scoring.
+    location_countries: Mapped[list] = mapped_column(JSON, default=list)
     ral_min: Mapped[int | None] = mapped_column(Integer)
     remote_ok: Mapped[bool] = mapped_column(Boolean, default=False)  # include full-remote postings
     # [{name, url, ats_provider, board_token}, ...] — the last two resolved at save-time

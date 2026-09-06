@@ -4,15 +4,17 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.services.usage import record_usage
-from app.sources.base import JobSource, NormalizedJob, request_with_retry, resolve_country_hint
+from app.sources.base import JobSource, NormalizedJob, request_with_retry
 
-# Adzuna's endpoint is per-country (/v1/api/jobs/{country}/search/...) — the country is already
-# scoped by the URL itself, so no separate "where" filter is needed now that query composition
-# searches by country rather than by city (query_composition.py, 2026-09-06). Verified live:
+# Adzuna's endpoint is per-country (/v1/api/jobs/{country}/search/...) — the country code IS
+# the location (query_composition.py resolves it once at Preferences save time via
+# location_geocoding.py), so no separate "where" filter is needed. Verified live 2026-09-06:
 # where="Italia" and no `where` at all return the identical count for the same query — the
 # param was redundant, and dropping it also sidesteps a real footgun found the same day:
 # Adzuna wants the Italian spelling ("Italia"), Jooble wants the English one ("Italy") for the
-# exact same country, so a single shared display string can't satisfy both.
+# exact same country, so a single shared display string can't satisfy both — using the ISO
+# code directly here avoids the question entirely.
+_DEFAULT_COUNTRY = "it"
 
 # Real listings found live 2026-08-31 turned out to be months-old and already closed
 # (confirmed by the user directly on Adzuna's own site) — Adzuna doesn't prune stale postings
@@ -40,7 +42,10 @@ class AdzunaSource(JobSource):
         db: Session,
         exclude: list[str] | None = None,
     ) -> list[NormalizedJob]:
-        country = resolve_country_hint(location)
+        # location is an ISO country code (query_composition.py) or None if no Preferences
+        # location is set at all yet — Adzuna's API has no "any country" search, so fall back
+        # to a single sensible default rather than fail the whole scan over it.
+        country = location.lower() if location else _DEFAULT_COUNTRY
         url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
         params = {
             "app_id": settings.adzuna_app_id,

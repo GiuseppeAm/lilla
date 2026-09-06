@@ -14,6 +14,7 @@ from app.models import MasterCV, Preferences
 from app.schemas import MasterCVData, MasterCVOut, PreferencesData, PreferencesOut
 from app.services.ats_resolver import resolve_target_companies
 from app.services.cv_extract import extract_text, structure_cv
+from app.services.location_geocoding import resolve_countries
 from app.services.search_profile import sync_after_profile_change
 
 router = APIRouter()
@@ -109,15 +110,27 @@ def get_preferences(db: Session = Depends(get_db)) -> PreferencesOut:
     row = db.get(Preferences, 1)
     if row is None:
         return PreferencesOut(id=1)  # empty defaults until set
-    return PreferencesOut(id=row.id, **PreferencesData.model_validate(row, from_attributes=True).model_dump())
+    return PreferencesOut(
+        id=row.id,
+        location_countries=row.location_countries or [],
+        **PreferencesData.model_validate(row, from_attributes=True).model_dump(),
+    )
 
 
 @router.put("/preferences", response_model=PreferencesOut)
 def update_preferences(data: PreferencesData, db: Session = Depends(get_db)) -> PreferencesOut:
+    location_countries, unresolved = resolve_countries(data.locations)
+    if unresolved:
+        raise HTTPException(
+            400,
+            f"Location not recognized: {', '.join(unresolved)}. Check the spelling and try again.",
+        )
+
     row = db.get(Preferences, 1) or Preferences(id=1)
     resolve_target_companies(data.target_companies, row.target_companies or [])
     for k, v in data.model_dump().items():
         setattr(row, k, v)
+    row.location_countries = location_countries
     db.merge(row)
     db.commit()
 
@@ -125,6 +138,7 @@ def update_preferences(data: PreferencesData, db: Session = Depends(get_db)) -> 
     return PreferencesOut(
         id=1,
         **data.model_dump(),
+        location_countries=location_countries,
         search_profile_rebuilt=rebuilt,
         search_profile_edits_replaced=replaced,
     )

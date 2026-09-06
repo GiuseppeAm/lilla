@@ -156,7 +156,7 @@ def run_scan(db: Session) -> ScanResult:
     # configured, unlike the three core aggregators which are assumed always present.
     if settings.theirstack_api_key:
         try:
-            jobs = TheirStackSource.fetch(profile, prefs.locations, db)
+            jobs = TheirStackSource.fetch(profile, prefs.location_countries, db)
         except Exception as e:
             result.errors.append(_safe_error("theirstack", e))
             jobs = []

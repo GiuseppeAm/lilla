@@ -53,3 +53,22 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     _ensure_columns("scan_schedule", {"last_run_at": "DATETIME", "last_run_summary": "TEXT"})
+    _ensure_columns("preferences", {"location_countries": "JSON"})
+    _backfill_location_countries()
+
+
+def _backfill_location_countries() -> None:
+    """One-time catch-up for existing Preferences rows saved before location_countries
+    existed (2026-09-06) — without this, a scan would find zero countries to search until the
+    user happens to resave Preferences. Safe to run every startup: a no-op once populated."""
+    from app.models import Preferences
+    from app.services.location_geocoding import resolve_countries
+
+    with SessionLocal() as db:
+        prefs = db.get(Preferences, 1)
+        if prefs is None or prefs.location_countries or not prefs.locations:
+            return
+        codes, _unresolved = resolve_countries(prefs.locations)
+        if codes:
+            prefs.location_countries = codes
+            db.commit()

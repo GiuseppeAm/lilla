@@ -66,14 +66,16 @@ class TargetCompany(BaseModel):
 
 class PreferencesData(BaseModel):
     job_description: str | None = None  # "describe the job you want"
-    locations: list[str] = []           # hard filter
-    ral_min: int | None = None          # hard filter
+    locations: list[str] = []           # guidance for scoring, not a hard filter
+    ral_min: int | None = None          # guidance for scoring, not a hard filter
     remote_ok: bool = False             # include full-remote postings outside `locations`
     target_companies: list[TargetCompany] = []  # career pages to watch directly
 
 
 class PreferencesOut(PreferencesData):
     id: int
+    # Country codes resolved from `locations` at save time — what sourcing actually queries by.
+    location_countries: list[str] = []
     search_profile_rebuilt: bool = False
     search_profile_edits_replaced: bool = False
 

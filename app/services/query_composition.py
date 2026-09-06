@@ -14,10 +14,11 @@ every single scan. Two problems that fixed:
 **Queried by country, not by preferred city (2026-09-06)**: cross-producing every title against
 every preferred city (Milano, Roma, ...) meant the same title got searched 2-3 times over,
 crowding weaker titles out of the scan budget entirely. One country-scoped search already
-covers every city inside it, so titles now cross only against the *country* derived from the
-user's preferred cities (`resolve_country_hint`) — fewer calls, full title coverage. The cities
-themselves aren't discarded: they still reach Claude's scoring prompt as location preference
-(guidance, not a source-query parameter) — see location_filter.py for the matching change.
+covers every city inside it, so titles now cross only against `Preferences.location_countries`
+— ISO codes resolved once, when Preferences are saved (location_geocoding.py), not re-derived
+per scan. The cities themselves aren't discarded: they still reach Claude's scoring prompt as
+location preference (guidance, not a source-query parameter) — see location_filter.py for the
+matching change.
 
 Titles come pre-ordered best-first from the SearchProfile, and the cross product is emitted
 title-major: when the budget cap bites, the strongest titles keep full location coverage rather
@@ -30,22 +31,17 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Preferences, SearchProfile
-from app.sources.base import country_display_name, resolve_country_hint
 
 
 @dataclass(frozen=True)
 class ComposedQuery:
     query: str
-    location: str | None
+    location: str | None  # ISO 2-letter country code (e.g. "IT"), or None for no location
 
 
 def compose_queries(profile: SearchProfile, prefs: Preferences) -> list[ComposedQuery]:
-    if prefs.locations:
-        countries = sorted({resolve_country_hint(loc) for loc in prefs.locations})
-        locations: list[str | None] = [country_display_name(c) for c in countries]
-    else:
-        # No stated location still means "search", just without a location filter.
-        locations = [None]
+    # No resolved country still means "search", just without a location filter.
+    locations: list[str | None] = list(prefs.location_countries) if prefs.location_countries else [None]
 
     pairs = [
         ComposedQuery(query=title, location=location)

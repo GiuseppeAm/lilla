@@ -8,6 +8,7 @@ response shape differs from v1 (jobs live at data.jobs, not a flat data list).
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services.location_geocoding import country_display_name
 from app.services.usage import record_usage
 from app.sources.base import JobSource, NormalizedJob, request_with_retry
 
@@ -38,7 +39,9 @@ class JSearchSource(JobSource):
             "X-RapidAPI-Key": settings.jsearch_api_key,
             "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
         }
-        full_query = f"{query} in {location}" if location else query
+        # location is an ISO country code (query_composition.py) — same English-name
+        # requirement verified for Jooble applies here too (Google-for-Jobs-based).
+        full_query = f"{query} in {country_display_name(location)}" if location else query
         # "month" instead of "all" (2026-09-06): stale/closed listings were surfacing days-old
         # scans later still marked open. Not yet verified live against a real response — the
         # month's quota was already exhausted when this shipped; confirm accepted values and
