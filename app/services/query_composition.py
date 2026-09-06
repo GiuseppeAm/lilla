@@ -11,6 +11,14 @@ every single scan. Two problems that fixed:
 2. **Queries were regenerated (differently) every run**, so results weren't reproducible and a
    bad query couldn't be corrected — only re-rolled.
 
+**Queried by country, not by preferred city (2026-09-06)**: cross-producing every title against
+every preferred city (Milano, Roma, ...) meant the same title got searched 2-3 times over,
+crowding weaker titles out of the scan budget entirely. One country-scoped search already
+covers every city inside it, so titles now cross only against the *country* derived from the
+user's preferred cities (`resolve_country_hint`) — fewer calls, full title coverage. The cities
+themselves aren't discarded: they still reach Claude's scoring prompt as location preference
+(guidance, not a source-query parameter) — see location_filter.py for the matching change.
+
 Titles come pre-ordered best-first from the SearchProfile, and the cross product is emitted
 title-major: when the budget cap bites, the strongest titles keep full location coverage rather
 than every title losing most of its locations.
@@ -22,6 +30,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Preferences, SearchProfile
+from app.sources.base import country_display_name, resolve_country_hint
 
 
 @dataclass(frozen=True)
@@ -31,8 +40,12 @@ class ComposedQuery:
 
 
 def compose_queries(profile: SearchProfile, prefs: Preferences) -> list[ComposedQuery]:
-    # No stated location still means "search", just without a location filter.
-    locations: list[str | None] = list(prefs.locations) if prefs.locations else [None]
+    if prefs.locations:
+        countries = sorted({resolve_country_hint(loc) for loc in prefs.locations})
+        locations: list[str | None] = [country_display_name(c) for c in countries]
+    else:
+        # No stated location still means "search", just without a location filter.
+        locations = [None]
 
     pairs = [
         ComposedQuery(query=title, location=location)

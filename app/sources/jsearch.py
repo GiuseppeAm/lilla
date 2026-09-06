@@ -39,7 +39,11 @@ class JSearchSource(JobSource):
             "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
         }
         full_query = f"{query} in {location}" if location else query
-        params = {"query": full_query, "num_pages": "1", "date_posted": "all"}
+        # "month" instead of "all" (2026-09-06): stale/closed listings were surfacing days-old
+        # scans later still marked open. Not yet verified live against a real response — the
+        # month's quota was already exhausted when this shipped; confirm accepted values and
+        # behavior once it resets.
+        params = {"query": full_query, "num_pages": "1", "date_posted": "month"}
 
         response = request_with_retry("GET", url, headers=headers, params=params, timeout=25)
         record_usage(db, service=self.name, operation="job_search", request_id=None)

@@ -27,12 +27,17 @@ class Settings(BaseSettings):
 
     # Sourcing / semantic relevance
     # Threshold calibrated 2026-08-20 on 121 already-scored opportunities: fit>=3 scored
-    # >=0.569, fit=1 averaged 0.269. Set deliberately below the measured optimum (~0.51) —
-    # only 4 positive examples exist so far, so err toward paying to score a borderline item
-    # rather than dropping a good one. Tighten as the labelled set grows.
-    relevance_threshold: float = 0.45
-    # Caps titles x locations per scan. JSearch's free tier is the binding constraint
-    # (200 requests/month), so this is the knob to turn if scans get more frequent.
+    # >=0.569, fit=1 averaged 0.269. Originally set to 0.45, deliberately below the measured
+    # optimum (~0.51) since only 4 positive examples existed at the time. Lowered further to
+    # 0.35 2026-09-06 at the user's request (more candidates to review manually, even
+    # unnotified ones) — live-tested first: on a real 40-candidate sample, everything newly
+    # let through by 0.35 scored fit 1-2 with Sonnet, none reached the fit>=3 notify bar. Not
+    # a precision win, a deliberate "show me more" choice; revisit if the labelled set grows.
+    relevance_threshold: float = 0.35
+    # Caps titles x locations per scan. No longer the binding constraint it once was: query
+    # composition now searches one country per scan instead of one call per preferred city
+    # (query_composition.py, 2026-09-06), so a 12-title profile needs only 12 queries — well
+    # under this cap. Only matters again if target_titles grows past ~24.
     max_queries_per_scan: int = 24
 
     # Notifications (Phase 4) — Resend HTTPS API (see notify.py's module docstring for why,

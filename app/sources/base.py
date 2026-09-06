@@ -69,6 +69,16 @@ def resolve_country_hint(location: str | None) -> str:
     return _DEFAULT_COUNTRY
 
 
+# Reverse of resolve_country_hint, for connectors that need a human-readable location string
+# rather than a code (Jooble/JSearch) — see query_composition.py, which derives one country
+# per scan from the user's preferred cities instead of querying each city separately.
+_COUNTRY_DISPLAY_NAMES = {"it": "Italia", "fr": "France", "gb": "United Kingdom", "us": "United States"}
+
+
+def country_display_name(country_code: str) -> str:
+    return _COUNTRY_DISPLAY_NAMES.get(country_code, country_code.upper())
+
+
 class JobSource(ABC):
     """One legal job-search API. `name` matches Opportunity.source / usage_events.service."""
 

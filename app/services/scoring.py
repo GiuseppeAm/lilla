@@ -156,7 +156,7 @@ def run_scoring(db: Session) -> ScoringResult:
         # Same reasoning as the relevance check above: a location preference set (or changed)
         # after this row was ingested shouldn't cost a Sonnet call on a row that would now be
         # filtered at sourcing time.
-        if not passes_location(opp.location, prefs.locations, prefs.remote_ok):
+        if not passes_location(opp.location, prefs.remote_ok):
             result.skipped_location += 1
             continue
 

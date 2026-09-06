@@ -12,6 +12,12 @@ from app.sources.base import JobSource, NormalizedJob, request_with_retry, resol
 # derived location; "remote" isn't a place Adzuna understands, so drop the where
 # filter for it and just search the default country broadly.
 
+# Real listings found live 2026-08-31 turned out to be months-old and already closed
+# (confirmed by the user directly on Adzuna's own site) — Adzuna doesn't prune stale postings
+# promptly. Verified live 2026-09-06: max_days_old is honored (915 -> 393 results at 14 days
+# for the same query). Matches TheirStack's own POSTED_MAX_AGE_DAYS.
+MAX_DAYS_OLD = 30
+
 
 def _format_salary(job: dict) -> str | None:
     lo, hi = job.get("salary_min"), job.get("salary_max")
@@ -42,6 +48,7 @@ class AdzunaSource(JobSource):
             # `what` matches on any single word, which let e.g. "Chief AI Officer" pull
             # in unrelated "Chief ..." titles.
             "what_and": query,
+            "max_days_old": MAX_DAYS_OLD,
         }
         if exclude:
             params["what_exclude"] = " ".join(exclude)

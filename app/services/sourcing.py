@@ -199,7 +199,7 @@ def _gate_and_ingest(
         if not semantic_filter.passes(score):
             result.low_relevance_skipped += 1
             continue
-        if not passes_location(job.location, prefs.locations, prefs.remote_ok):
+        if not passes_location(job.location, prefs.remote_ok):
             result.location_filtered_skipped += 1
             continue
         _ingest(db, source_name, job, matched_query, score, vector,
