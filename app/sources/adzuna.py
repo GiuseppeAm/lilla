@@ -6,11 +6,13 @@ from app.config import settings
 from app.services.usage import record_usage
 from app.sources.base import JobSource, NormalizedJob, request_with_retry, resolve_country_hint
 
-# Adzuna's endpoint is per-country (/v1/api/jobs/{country}/search/...), not a single
-# global search — a "where" filter has to agree with that country or it returns 0
-# results (e.g. country=it + where=Paris matches nothing). Resolve a country from the
-# derived location; "remote" isn't a place Adzuna understands, so drop the where
-# filter for it and just search the default country broadly.
+# Adzuna's endpoint is per-country (/v1/api/jobs/{country}/search/...) — the country is already
+# scoped by the URL itself, so no separate "where" filter is needed now that query composition
+# searches by country rather than by city (query_composition.py, 2026-09-06). Verified live:
+# where="Italia" and no `where` at all return the identical count for the same query — the
+# param was redundant, and dropping it also sidesteps a real footgun found the same day:
+# Adzuna wants the Italian spelling ("Italia"), Jooble wants the English one ("Italy") for the
+# exact same country, so a single shared display string can't satisfy both.
 
 # Real listings found live 2026-08-31 turned out to be months-old and already closed
 # (confirmed by the user directly on Adzuna's own site) — Adzuna doesn't prune stale postings
@@ -52,8 +54,6 @@ class AdzunaSource(JobSource):
         }
         if exclude:
             params["what_exclude"] = " ".join(exclude)
-        if location and "remote" not in location.lower():
-            params["where"] = location
 
         response = request_with_retry("GET", url, params=params, timeout=20)
         record_usage(db, service=self.name, operation="job_search", request_id=None)

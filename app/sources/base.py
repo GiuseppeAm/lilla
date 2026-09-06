@@ -72,7 +72,10 @@ def resolve_country_hint(location: str | None) -> str:
 # Reverse of resolve_country_hint, for connectors that need a human-readable location string
 # rather than a code (Jooble/JSearch) — see query_composition.py, which derives one country
 # per scan from the user's preferred cities instead of querying each city separately.
-_COUNTRY_DISPLAY_NAMES = {"it": "Italia", "fr": "France", "gb": "United Kingdom", "us": "United States"}
+# English names, not the local-language ones ("Italy" not "Italia") — verified live 2026-09-06:
+# Jooble matched real results on "Italy" but zero on "Italia" for the same query. Adzuna doesn't
+# use this at all (see adzuna.py), so this only has to satisfy Jooble/JSearch.
+_COUNTRY_DISPLAY_NAMES = {"it": "Italy", "fr": "France", "gb": "United Kingdom", "us": "United States"}
 
 
 def country_display_name(country_code: str) -> str:
