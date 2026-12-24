@@ -23,8 +23,7 @@ class Settings(BaseSettings):
     adzuna_app_key: str | None = None
     jooble_api_key: str | None = None
     jsearch_api_key: str | None = None
-    theirstack_api_key: str | None = None  # validation test only, see PROJECT.md Next actions
-
+    theirstack_api_key: str | None = None
     # Sourcing / semantic relevance
     # Threshold calibrated 2026-08-20 on 121 already-scored opportunities: fit>=3 scored
     # >=0.569, fit=1 averaged 0.269. Originally set to 0.45, deliberately below the measured
